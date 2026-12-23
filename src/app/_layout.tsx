@@ -54,7 +54,12 @@ function Navigator() {
             <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
             <Stack.Screen name="household/new" options={{ title: 'New household' }} />
             <Stack.Screen name="household/join" options={{ title: 'Join a household' }} />
-            <Stack.Screen name="household/[id]" options={{ title: 'Household' }} />
+            <Stack.Screen name="household/[id]/index" options={{ title: 'Household' }} />
+            <Stack.Screen name="household/[id]/settings" options={{ title: 'People and settings' }} />
+            <Stack.Screen name="household/[id]/add" options={{ title: 'Add expense' }} />
+            <Stack.Screen name="household/[id]/settle" options={{ title: 'Settle up' }} />
+            <Stack.Screen name="household/[id]/expense/[expense]/index" options={{ title: 'Expense' }} />
+            <Stack.Screen name="household/[id]/expense/[expense]/edit" options={{ title: 'Edit expense' }} />
           </Stack.Protected>
           {/* The public website; phones go straight to sign-in. */}
           <Stack.Protected guard={!signedIn && Platform.OS === 'web'} redirectTo={signedIn ? 'index' : 'sign-in'}>

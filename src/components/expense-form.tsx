@@ -1,0 +1,393 @@
+import { randomUUID } from 'expo-crypto';
+import { useState } from 'react';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { AccountPicker } from '@/components/account-picker';
+import { DateField } from '@/components/date-field';
+import { ThemedText } from '@/components/themed-text';
+import { Button, Card, Chip, ChipRow, ErrorText, Field, Line } from '@/components/ui';
+import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { useAction } from '@/hooks/use-action';
+import { isDate, localDate } from '@/lib/dates';
+import { errorMessage } from '@/lib/errors';
+import { saveExpense, type ExpenseDetail, type Money } from '@/lib/expenses';
+import type { Household } from '@/lib/households';
+import { add, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
+
+type ItemDraft = { key: string; name: string; price: string; discount: string; people: string[] };
+type PayerDraft = { person: string; amount: string; account: string | null; accountName: string | null };
+
+type Props = {
+  household: Household;
+  money: Money;
+  me?: string;
+  initial?: ExpenseDetail;
+  reload: () => Promise<void>;
+  onSaved: (id: string) => void;
+};
+
+const isZero = (amount: string) => compare(amount, '0') === 0;
+/** Empty optional amounts count as zero; null means it cannot be read. */
+const optional = (typed: string) => (typed.trim() ? parseAmount(typed) : '0');
+/** Shows a saved amount for editing, leaving zero blank. */
+const editable = (amount: string) => (isZero(amount) ? '' : amount);
+
+export function ExpenseForm({ household, money, me, initial, reload, onSaved }: Props) {
+  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const { run, busy, error } = useAction();
+  // Fixed for the life of the form, so tapping Save again after a lost reply cannot add a copy.
+  const [id] = useState(() => initial?.id ?? randomUUID());
+
+  // Past expenses can still include people who have since left.
+  const involved = new Set(initial ? [...initial.shares, ...initial.payers].map((p) => p.person) : []);
+  const people = money.people.filter((p) => p.active || involved.has(p.id));
+  const everyone = money.people.filter((p) => p.active).map((p) => p.id);
+  const mine = money.people.find((p) => p.userId === me)?.id ?? everyone[0];
+  const nameOf = (person: string) => {
+    const found = money.people.find((p) => p.id === person);
+    return found?.userId === me ? 'You' : (found?.name ?? 'Someone');
+  };
+  const show = (amount: string) => formatMoney(amount, household.currency);
+
+  const newItem = (): ItemDraft => ({ key: randomUUID(), name: '', price: '', discount: '', people: everyone });
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [date, setDate] = useState(() => initial?.spent_on ?? localDate());
+  const [note, setNote] = useState(initial?.note ?? '');
+  const [items, setItems] = useState<ItemDraft[]>(
+    () => initial?.items.map((i) => ({ ...i, key: randomUUID(), discount: editable(i.discount) })) ?? [newItem()],
+  );
+  const [itemized, setItemized] = useState(
+    Boolean(
+      initial &&
+        (initial.items.length > 1 || initial.items[0].name !== initial.title || !isZero(initial.items[0].discount)),
+    ),
+  );
+  const [billDiscount, setBillDiscount] = useState(editable(initial?.bill_discount ?? '0'));
+  const [tax, setTax] = useState(editable(initial?.tax ?? '0'));
+  const [tip, setTip] = useState(editable(initial?.tip ?? '0'));
+  const [payers, setPayers] = useState<PayerDraft[]>(
+    initial?.payers.map((p) => ({
+      person: p.person,
+      amount: p.amount,
+      account: p.account,
+      accountName: p.account_name,
+    })) ?? [{ person: mine, amount: '', account: null, accountName: null }],
+  );
+
+  const changeItem = (key: string, change: Partial<ItemDraft>) =>
+    setItems(items.map((i) => (i.key === key ? { ...i, ...change } : i)));
+  const changePayer = (index: number, change: Partial<PayerDraft>) =>
+    setPayers(payers.map((p, i) => (i === index ? { ...p, ...change } : p)));
+
+  // Work out the split as the person types, once every amount can be read.
+  const amounts = {
+    items: items.map((i) => ({ price: parseAmount(i.price), discount: optional(i.discount) })),
+    billDiscount: optional(billDiscount),
+    tax: optional(tax),
+    tip: optional(tip),
+  };
+  let split: Split | undefined;
+  let splitError: string | undefined;
+  if (
+    amounts.items.every((i) => i.price !== null && i.discount !== null) &&
+    amounts.billDiscount !== null &&
+    amounts.tax !== null &&
+    amounts.tip !== null
+  ) {
+    try {
+      split = splitBill(
+        {
+          items: items.map((item, i) => ({
+            price: amounts.items[i].price!,
+            discount: amounts.items[i].discount!,
+            people: item.people,
+          })),
+          billDiscount: amounts.billDiscount,
+          tax: amounts.tax,
+          tip: amounts.tip,
+        },
+        household.currency,
+        payers.map((p) => p.person),
+      );
+    } catch (e) {
+      splitError = errorMessage(e);
+    }
+  }
+
+  // A single payer paid everything; several payers each need an amount.
+  const paid = payers.map((p) => (payers.length === 1 ? (split?.total ?? null) : parseAmount(p.amount)));
+  const unpaid = split && paid.every((a) => a !== null) ? subtract(split.total, add(...(paid as string[]))) : undefined;
+  const ready =
+    split && unpaid && isZero(unpaid) && title.trim() && isDate(date) && (!itemized || items.every((i) => i.name.trim()));
+
+  const save = () =>
+    run(async () => {
+      if (!split) return;
+      await saveExpense(
+        household.id,
+        id,
+        {
+          title: title.trim(),
+          spent_on: date,
+          note: note.trim(),
+          bill_discount: amounts.billDiscount!,
+          tax: amounts.tax!,
+          tip: amounts.tip!,
+          items: items.map((item, i) => ({
+            name: itemized ? item.name.trim() : title.trim(),
+            price: amounts.items[i].price!,
+            discount: amounts.items[i].discount!,
+            people: item.people,
+          })),
+          payers: payers.map((p, i) => ({
+            person: p.person,
+            amount: paid[i]!,
+            account: p.account,
+            account_name: p.accountName,
+          })),
+          shares: split.shares,
+        },
+        initial?.version ?? null,
+      );
+      onSaved(id);
+    });
+
+  const peopleChips = (item: ItemDraft, label: string) => (
+    <ChipRow label={label}>
+      {people.map((p) => {
+        const selected = item.people.includes(p.id);
+        return (
+          <Chip
+            key={p.id}
+            label={nameOf(p.id)}
+            accessibilityLabel={`${label}: ${nameOf(p.id)}`}
+            selected={selected}
+            onPress={() =>
+              changeItem(item.key, { people: selected ? item.people.filter((x) => x !== p.id) : [...item.people, p.id] })
+            }
+          />
+        );
+      })}
+    </ChipRow>
+  );
+
+  const details = (
+    <Card>
+      <Field label="What was it?" value={title} onChangeText={setTitle} placeholder="e.g. Dinner at Nonna" maxLength={120} />
+      {itemized ? null : (
+        <>
+          <AmountField
+            label={`Amount (${household.currency})`}
+            value={items[0].price}
+            onChange={(price) => changeItem(items[0].key, { price })}
+          />
+          {peopleChips(items[0], 'Split equally between')}
+          <Button
+            kind="secondary"
+            label="Enter items one by one"
+            onPress={() => {
+              if (!items[0].name) changeItem(items[0].key, { name: title });
+              setItemized(true);
+            }}
+          />
+        </>
+      )}
+      <DateField label="Date" value={date} onChange={setDate} />
+    </Card>
+  );
+
+  const itemCards = itemized ? (
+    <Card title="Items">
+      {items.map((item, i) => (
+        <View key={item.key} style={styles.item}>
+          <Field
+            label={`Item ${i + 1}`}
+            value={item.name}
+            onChangeText={(name) => changeItem(item.key, { name })}
+            maxLength={120}
+          />
+          <View style={styles.pair}>
+            <AmountField
+              label="Price"
+              spoken={`Item ${i + 1} price`}
+              value={item.price}
+              onChange={(price) => changeItem(item.key, { price })}
+            />
+            <AmountField
+              label="Discount"
+              spoken={`Item ${i + 1} discount`}
+              value={item.discount}
+              onChange={(discount) => changeItem(item.key, { discount })}
+            />
+          </View>
+          {peopleChips(item, `Item ${i + 1} shared by`)}
+          {items.length > 1 ? (
+            <Button
+              small
+              kind="danger"
+              label="Remove item"
+              accessibilityLabel={`Remove item ${i + 1}`}
+              onPress={() => setItems(items.filter((x) => x.key !== item.key))}
+            />
+          ) : null}
+        </View>
+      ))}
+      <Button kind="secondary" label="Add item" onPress={() => setItems([...items, newItem()])} />
+    </Card>
+  ) : null;
+
+  const extras = (
+    <Card title="Whole bill">
+      <AmountField label="Discount" spoken="Bill discount" value={billDiscount} onChange={setBillDiscount} />
+      <View style={styles.pair}>
+        <AmountField label="Tax" value={tax} onChange={setTax} />
+        <AmountField label="Tip" value={tip} onChange={setTip} />
+      </View>
+      <ThemedText type="small" themeColor="textSecondary">
+        These are shared in proportion to what each person had. Leave tax empty if the prices already include it.
+      </ThemedText>
+    </Card>
+  );
+
+  const paidBy = (
+    <Card title="Who paid?">
+      {payers.map((payer, i) => (
+        <View key={i} style={styles.item}>
+          <ChipRow label={payers.length > 1 ? `Payer ${i + 1}` : 'Paid by'}>
+            {people
+              .filter((p) => p.id === payer.person || !payers.some((other) => other.person === p.id))
+              .map((p) => (
+                <Chip
+                  key={p.id}
+                  label={nameOf(p.id)}
+                  accessibilityLabel={`${payers.length > 1 ? `Payer ${i + 1}` : 'Paid by'}: ${nameOf(p.id)}`}
+                  selected={payer.person === p.id}
+                  onPress={() => {
+                    if (p.id !== payer.person) changePayer(i, { person: p.id, account: null, accountName: null });
+                  }}
+                />
+              ))}
+          </ChipRow>
+          {payers.length > 1 ? (
+            <AmountField
+              label={`${nameOf(payer.person)} paid`}
+              value={payer.amount}
+              onChange={(amount) => changePayer(i, { amount })}
+            />
+          ) : null}
+          <AccountPicker
+            key={payer.person}
+            money={money}
+            me={me}
+            payer={money.people.find((p) => p.id === payer.person)}
+            account={payer.account}
+            keptName={payer.accountName}
+            onChange={(account) => changePayer(i, { account, accountName: null })}
+            reload={reload}
+          />
+          {payers.length > 1 ? (
+            <Button
+              small
+              kind="danger"
+              label="Remove payer"
+              accessibilityLabel={`Remove payer ${i + 1}`}
+              onPress={() => setPayers(payers.filter((_, x) => x !== i))}
+            />
+          ) : null}
+        </View>
+      ))}
+      {payers.length < people.length ? (
+        <Button
+          kind="secondary"
+          label="Somebody else paid too"
+          onPress={() => {
+            const next = people.find((p) => !payers.some((x) => x.person === p.id));
+            if (next) setPayers([...payers, { person: next.id, amount: '', account: null, accountName: null }]);
+          }}
+        />
+      ) : null}
+      {unpaid && !isZero(unpaid) ? (
+        <ErrorText>
+          {unpaid.startsWith('-')
+            ? `That is ${show(unpaid.slice(1))} more than the total.`
+            : `${show(unpaid)} of the total is still unpaid.`}
+        </ErrorText>
+      ) : null}
+    </Card>
+  );
+
+  const summary = (
+    <Card title="The split">
+      {split ? (
+        <>
+          <Line strong label="Total" value={show(split.total)} />
+          {split.shares.map((s) => (
+            <Line key={s.person} label={nameOf(s.person)} value={show(s.amount)} />
+          ))}
+          {split.extra.length > 0 ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {`This total does not divide evenly, so what is left over goes to ${split.extra
+                .map((p) => (nameOf(p) === 'You' ? 'you' : nameOf(p)))
+                .join(' and ')}. Nothing is rounded away.`}
+            </ThemedText>
+          ) : null}
+        </>
+      ) : (
+        <ThemedText themeColor="textSecondary">{splitError ?? 'Enter the amounts to see who owes what.'}</ThemedText>
+      )}
+      <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={1000} multiline style={styles.note} />
+      <ErrorText>{error}</ErrorText>
+      <Button label={initial ? 'Save changes' : 'Save expense'} onPress={save} busy={busy} disabled={!ready} />
+    </Card>
+  );
+
+  return wide ? (
+    <View style={styles.columns}>
+      <View style={styles.column}>
+        {details}
+        {itemCards}
+        {extras}
+      </View>
+      <View style={styles.column}>
+        {paidBy}
+        {summary}
+      </View>
+    </View>
+  ) : (
+    <View style={styles.stack}>
+      {details}
+      {itemCards}
+      {extras}
+      {paidBy}
+      {summary}
+    </View>
+  );
+}
+
+type AmountFieldProps = { label: string; spoken?: string; value: string; onChange: (typed: string) => void };
+
+function AmountField({ label, spoken, value, onChange }: AmountFieldProps) {
+  return (
+    <View style={styles.amount}>
+      <Field
+        label={label}
+        accessibilityLabel={spoken ?? label}
+        value={value}
+        onChangeText={onChange}
+        error={value.trim() && parseAmount(value) === null ? 'Type an amount like 12.50.' : undefined}
+        keyboardType="decimal-pad"
+        placeholder="0.00"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: Spacing.three },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
+  column: { flex: 1, gap: Spacing.three },
+  item: { gap: Spacing.three, paddingBottom: Spacing.two },
+  pair: { flexDirection: 'row', gap: Spacing.two },
+  amount: { flexGrow: 1, flexShrink: 1 },
+  note: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },
+});

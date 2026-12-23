@@ -9,7 +9,7 @@ export type Profile = { id: string; display_name: string; currency: string };
 
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
-async function unwrap<T>(request: Result): Promise<T> {
+export async function unwrap<T>(request: Result): Promise<T> {
   const { data, error } = await request;
   if (error) throw error;
   return data as T;
@@ -77,8 +77,17 @@ export const leaveHousehold = (id: string) =>
 export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency'>>) =>
   requireChange(supabase.from('households').update(changes).eq('id', id).select('id'));
 
-export const deleteHousehold = (id: string) =>
-  requireChange(supabase.from('households').delete().eq('id', id).select('id'));
+export async function deleteHousehold(id: string) {
+  // Bill files are stored outside the database, and only a current admin may remove them.
+  for (let from = 0; ; from += 1000) {
+    const rows = await unwrap<{ path: string }[]>(
+      supabase.from('expense_attachments').select('path').like('path', `${id}/%`).order('path').range(from, from + 999),
+    );
+    if (rows.length === 0) break;
+    await unwrap(supabase.storage.from('bills').remove(rows.map((r) => r.path)));
+  }
+  await requireChange(supabase.from('households').delete().eq('id', id).select('id'));
+}
 
 export const setMemberRole = (id: string, userId: string, role: Role) =>
   unwrap<null>(supabase.rpc('set_member_role', { target_household: id, target_user: userId, new_role: role }));

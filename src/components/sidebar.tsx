@@ -33,7 +33,9 @@ export function Sidebar() {
 
 function Item({ href, label }: { href: Href; label: string }) {
   const theme = useTheme();
-  const active = usePathname() === href;
+  const path = usePathname();
+  // A household stays highlighted on the pages inside it.
+  const active = path === href || (/^\/household\/[0-9a-f-]{36}$/.test(String(href)) && path.startsWith(`${href}/`));
   return (
     <Link
       href={href}

@@ -22,9 +22,10 @@ import {
   type Invite,
   type Member,
 } from '@/lib/households';
+import { getMoney } from '@/lib/expenses';
 import { useSession } from '@/lib/session';
 
-export default function HouseholdScreen() {
+export default function HouseholdSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { households, householdsError, reloadHouseholds, session } = useSession();
   const household = households?.find((h) => h.id === id);
@@ -32,8 +33,13 @@ export default function HouseholdScreen() {
   const wide = useWindowDimensions().width >= WideLayoutWidth;
 
   const load = useCallback(async () => {
-    const [members, invite] = await Promise.all([listMembers(id), isAdmin ? getInvite(id) : null, reloadHouseholds()]);
-    return { members, invite };
+    const [members, invite, money] = await Promise.all([
+      listMembers(id),
+      isAdmin ? getInvite(id) : null,
+      getMoney(id),
+      reloadHouseholds(),
+    ]);
+    return { members, invite, currencyLocked: money.currencyLocked };
   }, [id, isAdmin, reloadHouseholds]);
   const { data, error, reload } = useLoader(load);
 
@@ -56,7 +62,7 @@ export default function HouseholdScreen() {
 
   return (
     <Screen onRefresh={reload} narrow={!wide}>
-      <Stack.Screen options={{ title: household.name }} />
+      <Stack.Screen options={{ title: `${household.name}: people and settings` }} />
       <View style={styles.row}>
         <Badge label={isAdmin ? 'You are an admin' : 'You are a member'} />
         <Badge label={household.currency} />
@@ -74,7 +80,7 @@ export default function HouseholdScreen() {
         {isAdmin ? (
           <View style={wide ? styles.column : styles.stack}>
             <InviteCard household={household} invite={data?.invite ?? null} reload={reload} />
-            <Settings key={household.id} household={household} reload={reload} />
+            <Settings key={household.id} household={household} currencyLocked={data?.currencyLocked ?? true} reload={reload} />
           </View>
         ) : null}
       </View>
@@ -189,21 +195,27 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
   );
 }
 
-function Settings({ household, reload }: Reload & { household: HouseholdWithRole }) {
+function Settings({ household, currencyLocked, reload }: Reload & { household: HouseholdWithRole; currencyLocked: boolean }) {
   const { run, busy, error } = useAction();
   const [name, setName] = useState(household.name);
   const [currency, setCurrency] = useState(household.currency);
   const changed = name.trim() !== household.name || currency !== household.currency;
   const save = () =>
     run(async () => {
-      await updateHousehold(household.id, { name: name.trim(), currency });
+      await updateHousehold(household.id, { name: name.trim(), ...(currencyLocked ? {} : { currency }) });
       await reload();
     });
 
   return (
     <Card title="Settings">
       <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
-      <CurrencyField label="Shared currency" value={currency} onChange={setCurrency} />
+      <CurrencyField
+        label="Shared currency"
+        hint={currencyLocked ? 'Locked once expenses are recorded, because amounts are never converted.' : undefined}
+        locked={currencyLocked}
+        value={currency}
+        onChange={setCurrency}
+      />
       <ErrorText>{error}</ErrorText>
       <Button
         label="Save changes"

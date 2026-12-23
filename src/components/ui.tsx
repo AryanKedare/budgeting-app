@@ -88,7 +88,13 @@ export function Button({ label, onPress, kind = 'primary', small, busy, disabled
   );
 }
 
-export function Field({ label, hint, style, ...input }: TextInputProps & { label: string; hint?: ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  style,
+  ...input
+}: TextInputProps & { label: string; hint?: ReactNode; error?: string }) {
   const theme = useTheme();
   return (
     <View style={styles.field}>
@@ -98,13 +104,14 @@ export function Field({ label, hint, style, ...input }: TextInputProps & { label
         placeholderTextColor={theme.textSecondary}
         style={[
           styles.input,
-          { color: theme.text, borderColor: theme.border, backgroundColor: theme.background },
+          { color: theme.text, borderColor: error ? theme.danger : theme.border, backgroundColor: theme.background },
           input.editable === false && { color: theme.textSecondary, backgroundColor: theme.backgroundElement },
           style,
         ]}
         {...input}
       />
-      {hint ? (
+      <ErrorText>{error}</ErrorText>
+      {hint && !error ? (
         <ThemedText type="small" themeColor="textSecondary">
           {hint}
         </ThemedText>
@@ -119,6 +126,50 @@ export function ErrorText({ children }: { children?: string }) {
     <ThemedText role="alert" type="small" themeColor="danger">
       {children}
     </ThemedText>
+  );
+}
+
+type ChipProps = { label: string; selected: boolean; onPress: () => void; accessibilityLabel?: string; disabled?: boolean };
+
+export function Chip({ label, selected, onPress, accessibilityLabel, disabled }: ChipProps) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      role="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ selected, disabled }}
+      aria-pressed={selected}
+      disabled={disabled}
+      onPress={onPress}
+      style={[
+        styles.chip,
+        { borderColor: selected ? theme.accent : theme.border, opacity: disabled ? 0.5 : 1 },
+        selected && { backgroundColor: theme.accent },
+      ]}>
+      <ThemedText type="smallBold" themeColor={selected ? 'onAccent' : 'text'}>
+        {label}
+      </ThemedText>
+    </Pressable>
+  );
+}
+
+/** A labelled row of chips. */
+export function ChipRow({ label, children }: PropsWithChildren<{ label: string }>) {
+  return (
+    <View role="group" aria-label={label} style={styles.field}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <View style={styles.chips}>{children}</View>
+    </View>
+  );
+}
+
+/** Label on the left, value on the right. */
+export function Line({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <View style={styles.line}>
+      <ThemedText style={[styles.lineLabel, strong && styles.strong]}>{label}</ThemedText>
+      <ThemedText style={strong && styles.strong}>{value}</ThemedText>
+    </View>
   );
 }
 
@@ -150,5 +201,10 @@ const styles = StyleSheet.create({
   buttonText: { fontWeight: 600 },
   field: { gap: Spacing.one },
   input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontSize: 16 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  chip: { minHeight: 44, minWidth: 56, paddingHorizontal: 14, borderWidth: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
+  lineLabel: { flexShrink: 1 },
+  strong: { fontWeight: 700 },
   badge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: Spacing.half },
 });
