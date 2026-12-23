@@ -1,0 +1,102 @@
+import { supabase } from '@/lib/supabase';
+
+export type Role = 'admin' | 'member';
+export type Household = { id: string; name: string; currency: string; timezone: string };
+export type HouseholdWithRole = Household & { role: Role };
+export type Member = { userId: string; name: string; role: Role };
+export type Invite = { code: string; expiresAt: string };
+export type Profile = { id: string; display_name: string; currency: string };
+
+type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
+
+async function unwrap<T>(request: Result): Promise<T> {
+  const { data, error } = await request;
+  if (error) throw error;
+  return data as T;
+}
+
+/** Access rules hide rows instead of failing, so "nothing changed" means "not allowed". */
+async function requireChange(request: Result) {
+  const rows = await unwrap<unknown[]>(request);
+  if (rows.length === 0) throw new Error('not_admin');
+}
+
+async function currentUserId() {
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) throw new Error('not_signed_in');
+  return data.session.user.id;
+}
+
+// Profile
+
+export async function getProfile() {
+  const id = await currentUserId();
+  return unwrap<Profile>(supabase.from('profiles').select('id, display_name, currency').eq('id', id).single());
+}
+
+export async function updateProfile(changes: Pick<Profile, 'display_name' | 'currency'>) {
+  const id = await currentUserId();
+  await unwrap(supabase.from('profiles').update(changes).eq('id', id));
+}
+
+// Households
+
+export async function listHouseholds(): Promise<HouseholdWithRole[]> {
+  const id = await currentUserId();
+  const rows = await unwrap<{ role: Role; household: Household }[]>(
+    supabase
+      .from('household_members')
+      .select('role, household:households(id, name, currency, timezone)')
+      .eq('user_id', id),
+  );
+  return rows.map((r) => ({ ...r.household, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function listMembers(householdId: string): Promise<Member[]> {
+  const rows = await unwrap<{ user_id: string; role: Role; profile: { display_name: string } }[]>(
+    supabase
+      .from('household_members')
+      .select('user_id, role, profile:profiles(display_name)')
+      .eq('household_id', householdId)
+      .order('joined_at'),
+  );
+  return rows.map((r) => ({ userId: r.user_id, name: r.profile.display_name, role: r.role }));
+}
+
+export const createHousehold = (household: Pick<Household, 'name' | 'currency' | 'timezone'>) =>
+  unwrap<string>(supabase.rpc('create_household', household));
+
+export const joinHousehold = (code: string) =>
+  unwrap<string>(supabase.rpc('join_household', { invite_code: code }));
+
+export const leaveHousehold = (id: string) =>
+  unwrap<null>(supabase.rpc('leave_household', { target_household: id }));
+
+// Admin only; the database enforces this.
+
+export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency'>>) =>
+  requireChange(supabase.from('households').update(changes).eq('id', id).select('id'));
+
+export const deleteHousehold = (id: string) =>
+  requireChange(supabase.from('households').delete().eq('id', id).select('id'));
+
+export const setMemberRole = (id: string, userId: string, role: Role) =>
+  unwrap<null>(supabase.rpc('set_member_role', { target_household: id, target_user: userId, new_role: role }));
+
+export const removeMember = (id: string, userId: string) =>
+  unwrap<null>(supabase.rpc('remove_member', { target_household: id, target_user: userId }));
+
+export const createInvite = (id: string) =>
+  unwrap<string>(supabase.rpc('create_invite', { target_household: id }));
+
+export async function getInvite(id: string): Promise<Invite | null> {
+  const row = await unwrap<{ code: string; expires_at: string } | null>(
+    supabase
+      .from('household_invites')
+      .select('code, expires_at')
+      .eq('household_id', id)
+      .gt('expires_at', new Date().toISOString())
+      .maybeSingle(),
+  );
+  return row && { code: row.code, expiresAt: row.expires_at };
+}

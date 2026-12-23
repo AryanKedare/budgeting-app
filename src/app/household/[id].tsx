@@ -1,0 +1,259 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { confirm } from '@/components/confirm';
+import { CurrencyField } from '@/components/currency-field';
+import { ThemedText } from '@/components/themed-text';
+import { Badge, Button, Card, ErrorText, Field, Loading, Screen } from '@/components/ui';
+import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { useAction } from '@/hooks/use-action';
+import { useLoader } from '@/hooks/use-loader';
+import {
+  createInvite,
+  deleteHousehold,
+  getInvite,
+  leaveHousehold,
+  listMembers,
+  removeMember,
+  setMemberRole,
+  updateHousehold,
+  type HouseholdWithRole,
+  type Invite,
+  type Member,
+} from '@/lib/households';
+import { useSession } from '@/lib/session';
+
+export default function HouseholdScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { households, householdsError, reloadHouseholds, session } = useSession();
+  const household = households?.find((h) => h.id === id);
+  const isAdmin = household?.role === 'admin';
+  const wide = useWindowDimensions().width >= WideLayoutWidth;
+
+  const load = useCallback(async () => {
+    const [members, invite] = await Promise.all([listMembers(id), isAdmin ? getInvite(id) : null, reloadHouseholds()]);
+    return { members, invite };
+  }, [id, isAdmin, reloadHouseholds]);
+  const { data, error, reload } = useLoader(load);
+
+  if (!households) return <Screen>{householdsError ? <ErrorText>{householdsError}</ErrorText> : <Loading />}</Screen>;
+  if (!household) {
+    return (
+      <Screen onRefresh={reload}>
+        <Stack.Screen options={{ title: 'Household' }} />
+        <ThemedText>This household does not exist, or you are no longer in it.</ThemedText>
+        <Button label="See your households" onPress={() => router.dismissTo('/')} />
+      </Screen>
+    );
+  }
+
+  const people = data ? (
+    <Members household={household} members={data.members} me={session?.user.id} reload={reload} />
+  ) : error ? null : (
+    <Loading />
+  );
+
+  return (
+    <Screen onRefresh={reload} narrow={!wide}>
+      <Stack.Screen options={{ title: household.name }} />
+      <View style={styles.row}>
+        <Badge label={isAdmin ? 'You are an admin' : 'You are a member'} />
+        <Badge label={household.currency} />
+      </View>
+      <ErrorText>{error}</ErrorText>
+      <View style={wide && isAdmin ? styles.columns : styles.stack}>
+        <View style={wide && isAdmin ? styles.column : styles.stack}>
+          {people}
+          {/* The key clears an old "only admin" message once the admins change. */}
+          <LeaveOrDelete
+            key={data?.members.filter((m) => m.role === 'admin').length}
+            household={household}
+          />
+        </View>
+        {isAdmin ? (
+          <View style={wide ? styles.column : styles.stack}>
+            <InviteCard household={household} invite={data?.invite ?? null} reload={reload} />
+            <Settings key={household.id} household={household} reload={reload} />
+          </View>
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
+
+type Reload = { reload: () => Promise<void> };
+
+function Members({ household, members, me, reload }: Reload & { household: HouseholdWithRole; members: Member[]; me?: string }) {
+  const { run, busy, error } = useAction();
+  const change = (action: () => Promise<unknown>) =>
+    run(async () => {
+      await action();
+      await reload();
+    });
+
+  const remove = async (member: Member) => {
+    const ok = await confirm(`Remove ${member.name}?`, `They will lose access to ${household.name}.`, 'Remove');
+    if (ok) await change(() => removeMember(household.id, member.userId));
+  };
+
+  return (
+    <Card title={`People (${members.length})`}>
+      {members.map((member) => (
+        <View key={member.userId} style={styles.member}>
+          <View style={styles.memberName}>
+            <ThemedText>
+              {member.name}
+              {member.userId === me ? ' (you)' : ''}
+            </ThemedText>
+            {member.role === 'admin' ? <Badge label="Admin" /> : null}
+          </View>
+          {household.role === 'admin' && member.userId !== me ? (
+            <View style={styles.row}>
+              <Button
+                small
+                kind="secondary"
+                disabled={busy}
+                label={member.role === 'admin' ? 'Make member' : 'Make admin'}
+                accessibilityLabel={`Make ${member.name} ${member.role === 'admin' ? 'a member' : 'an admin'}`}
+                onPress={() =>
+                  change(() => setMemberRole(household.id, member.userId, member.role === 'admin' ? 'member' : 'admin'))
+                }
+              />
+              <Button
+                small
+                kind="danger"
+                disabled={busy}
+                label="Remove"
+                accessibilityLabel={`Remove ${member.name}`}
+                onPress={() => remove(member)}
+              />
+            </View>
+          ) : null}
+        </View>
+      ))}
+      <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+function InviteCard({ household, invite, reload }: Reload & { household: HouseholdWithRole; invite: Invite | null }) {
+  const { run, busy, error } = useAction();
+  const [copied, setCopied] = useState<string>();
+  const code = invite?.code.replace(/(.{4})(?=.)/g, '$1-');
+
+  const create = () =>
+    run(async () => {
+      await createInvite(household.id);
+      await reload();
+    });
+  const share = () =>
+    run(async () => {
+      if (!code) return;
+      if (Platform.OS === 'web') {
+        await navigator.clipboard.writeText(code);
+        setCopied(code);
+      } else {
+        await Share.share({ message: `Join "${household.name}" in the Household app with this code: ${code}` });
+      }
+    });
+
+  return (
+    <Card title="Invite people">
+      {invite && code ? (
+        <>
+          <ThemedText type="title" selectable>
+            {code}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Anyone with this code can join until {new Date(invite.expiresAt).toLocaleDateString()}. Creating a new code
+            cancels this one.
+          </ThemedText>
+          <Button
+            label={Platform.OS !== 'web' ? 'Share code' : copied === code ? 'Copied' : 'Copy code'}
+            onPress={share}
+            disabled={busy}
+          />
+          <Button kind="secondary" label="Create a new code" onPress={create} busy={busy} />
+        </>
+      ) : (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Create a code and send it to the people you live with.
+          </ThemedText>
+          <Button label="Create invite code" onPress={create} busy={busy} />
+        </>
+      )}
+      <ErrorText>{error}</ErrorText>
+    </Card>
+  );
+}
+
+function Settings({ household, reload }: Reload & { household: HouseholdWithRole }) {
+  const { run, busy, error } = useAction();
+  const [name, setName] = useState(household.name);
+  const [currency, setCurrency] = useState(household.currency);
+  const changed = name.trim() !== household.name || currency !== household.currency;
+  const save = () =>
+    run(async () => {
+      await updateHousehold(household.id, { name: name.trim(), currency });
+      await reload();
+    });
+
+  return (
+    <Card title="Settings">
+      <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
+      <CurrencyField label="Shared currency" value={currency} onChange={setCurrency} />
+      <ErrorText>{error}</ErrorText>
+      <Button
+        label="Save changes"
+        onPress={save}
+        busy={busy}
+        disabled={!changed || !name.trim() || !/^[A-Z]{3}$/.test(currency)}
+      />
+    </Card>
+  );
+}
+
+function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
+  const { reloadHouseholds } = useSession();
+  const { run, busy, error } = useAction();
+
+  const finish = (action: () => Promise<unknown>) =>
+    run(async () => {
+      await action();
+      router.dismissTo('/');
+      await reloadHouseholds();
+    });
+  const leave = async () => {
+    const ok = await confirm(`Leave ${household.name}?`, 'You will need a new invite code to come back.', 'Leave');
+    if (ok) await finish(() => leaveHousehold(household.id));
+  };
+  const remove = async () => {
+    const ok = await confirm(
+      `Delete ${household.name}?`,
+      'This permanently deletes the household and everything in it, for everyone. It cannot be undone.',
+      'Delete',
+    );
+    if (ok) await finish(() => deleteHousehold(household.id));
+  };
+
+  return (
+    <View style={styles.stack}>
+      <ErrorText>{error}</ErrorText>
+      <Button kind="secondary" label="Leave household" onPress={leave} disabled={busy} />
+      {household.role === 'admin' ? (
+        <Button kind="danger" label="Delete household" onPress={remove} disabled={busy} />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  stack: { gap: Spacing.three },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.four },
+  column: { flex: 1, gap: Spacing.three },
+  member: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
+  memberName: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
+});

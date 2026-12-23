@@ -1,56 +1,42 @@
-# Welcome to your Expo app 👋
+# Household
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Shared home management for Android, iPhone and the web. See [docs/plan.md](docs/plan.md) for decisions and phases.
 
-## Get started
+## Set up Supabase (once)
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
+1. Create a project at [database.new](https://database.new).
+2. Copy `.env.example` to `.env.local`. Fill in the project URL and the **publishable** key from the
+   project's API settings. Never use a secret key here.
+3. Create the database tables and access rules. You sign in and type the database password yourself:
 
    ```bash
-   npx expo start
+   npx supabase login
+   npx supabase init
+   npx supabase link
+   npx supabase db push
    ```
 
-In the output, you'll find options to open the app in a
+4. In the dashboard's authentication settings, set the **Site URL** to where the web app runs
+   (`http://localhost:8081` for now, your Vercel address later). Confirmation emails link there.
+   Set the minimum password length to 8.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run
 
 ```bash
-npm run reset-project
+npm install
+npm run web       # website and web app
+npm run android   # needs an emulator or phone
+npm run ios       # needs a simulator or phone
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Check
 
-### Other setup steps
+```bash
+npm test            # access rules, run against the real migrations in a local in-memory Postgres
+npm run typecheck
+npm run lint
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Host the web version
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Import the repository in Vercel and add the two variables from `.env.local`. `vercel.json` has the build settings.
