@@ -4,7 +4,8 @@ export type RawBill = {
   shop: string;
   date: string;
   currency: string;
-  items: { name: string; price: string; discount: string }[];
+  /** `quantity` is missing if an older version of this function is still online. */
+  items: { name: string; quantity?: string; price: string; discount: string }[];
   bill_discount: string;
   tax: string;
   tip: string;
@@ -35,7 +36,7 @@ const schema = object({
   shop: text,
   date: text,
   currency: text,
-  items: { type: 'array', items: object({ name: text, price: text, discount: text }) },
+  items: { type: 'array', items: object({ name: text, quantity: text, price: text, discount: text }) },
   bill_discount: text,
   tax: text,
   tip: text,
@@ -52,6 +53,7 @@ Amounts:
 Items:
 - One entry per printed line, in order, with its name as printed. Do not merge or skip lines.
 - price is the full price of the line before any discount. For "2 x 1.50  3.00" the price is 3.00, and the name keeps the quantity: "Milk 2 x 1.50".
+- quantity is how much was bought, only if it is printed: "0.532 kg" for a weighed item, "2" for "2 x 1.50", "500 g" if the name has a pack size, "2 x 500 g" if both are printed. Otherwise leave it empty.
 - discount is money taken off that one item, as a positive amount, else empty. A discount line printed under an item belongs to that item and is not an entry of its own.
 - If a line only shows its price after a discount, use that price and leave discount empty.
 - Returned deposits and other negative lines keep their minus sign in price.

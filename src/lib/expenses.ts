@@ -1,6 +1,7 @@
 import { unwrap } from '@/lib/households';
 import type { Decimal } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
+import type { Unit } from '@/lib/units';
 
 /** Somebody in a household's books. `active` is false once they have left. */
 export type Person = { id: string; userId: string | null; name: string; active: boolean; balance: Decimal };
@@ -14,19 +15,35 @@ export type Money = {
   seats: string[];
 };
 
-export type Item = { name: string; price: Decimal; discount: Decimal; people: string[] };
+export type Item = {
+  name: string;
+  price: Decimal;
+  discount: Decimal;
+  /** Who shares it. */
+  people: string[];
+  /** The grocery item it is, and how much of it was bought in that item's own unit. */
+  product: string | null;
+  quantity: Decimal | null;
+  /** Who picked it up, which can be somebody other than who paid. */
+  bought_by: string | null;
+};
+/** `new_product` starts keeping track of something for the first time. */
+export type ItemInput = Item & { new_product?: { name: string; unit: Unit } };
 export type Payer = { person: string; amount: Decimal; account: string | null; account_name: string | null };
 export type Share = { person: string; amount: Decimal };
 
 export type ExpenseInput = {
   title: string;
   category: string | null;
+  store: string | null;
+  /** Whether its items were added to the stock at home. */
+  stocked: boolean;
   spent_on: string;
   note: string;
   bill_discount: Decimal;
   tax: Decimal;
   tip: Decimal;
-  items: Item[];
+  items: ItemInput[];
   payers: Payer[];
   shares: Share[];
 };

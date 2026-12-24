@@ -20,6 +20,12 @@ export function sectionsOf(household: string): Section[] {
       isCurrent: (path) => path === home || path === `${home}/add` || path.startsWith(`${home}/expense`),
     },
     { href: `${home}/bills`, label: 'Bills', icon: 'bills', isCurrent: (path) => path.startsWith(`${home}/bills`) },
+    {
+      href: `${home}/groceries`,
+      label: 'Groceries',
+      icon: 'groceries',
+      isCurrent: (path) => path.startsWith(`${home}/groceries`),
+    },
     { href: `${home}/settle`, label: 'Settle up', icon: 'settle', isCurrent: (path) => path === `${home}/settle` },
     { href: `${home}/settings`, label: 'Household', icon: 'home', isCurrent: (path) => path.startsWith(`${home}/settings`) },
   ];

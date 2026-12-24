@@ -20,6 +20,7 @@ const symbols = {
   photo: symbol('photo', 'image'),
   profile: symbol('person.crop.circle', 'account_circle'),
   settle: symbol('arrow.left.arrow.right', 'swap_horiz'),
+  store: symbol('storefront', 'storefront'),
 
   // Categories: these names are stored in the database.
   home: symbol('house', 'home'),

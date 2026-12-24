@@ -28,6 +28,10 @@ export function HouseholdTabs() {
         <NativeTabs.Trigger.Label>Bills</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="calendar" md="event_repeat" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="groceries">
+        <NativeTabs.Trigger.Label>Groceries</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'cart', selected: 'cart.fill' }} md="shopping_cart" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settle">
         <NativeTabs.Trigger.Label>Settle up</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="arrow.left.arrow.right" md="swap_horiz" />

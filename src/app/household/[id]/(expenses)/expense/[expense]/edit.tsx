@@ -8,6 +8,7 @@ import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { listCategories } from '@/lib/categories';
 import { getExpense, getMoney, type ExpenseDetail } from '@/lib/expenses';
+import { getGroceries } from '@/lib/groceries';
 import { useSession } from '@/lib/session';
 
 export default function EditExpense() {
@@ -18,9 +19,14 @@ export default function EditExpense() {
   // Keep the version first opened: if somebody else saves meanwhile, ours must be refused.
   const [opened, setOpened] = useState<ExpenseDetail | null>();
   const load = useCallback(async () => {
-    const [expense, money, categories] = await Promise.all([getExpense(expenseId), getMoney(id), listCategories(id)]);
+    const [expense, money, categories, groceries] = await Promise.all([
+      getExpense(expenseId),
+      getMoney(id),
+      listCategories(id),
+      getGroceries(id),
+    ]);
     setOpened((first) => (first === undefined ? expense : first));
-    return { money, categories };
+    return { money, categories, groceries };
   }, [id, expenseId]);
   const { data, error, reload } = useLoader(load);
 

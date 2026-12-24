@@ -6,7 +6,17 @@ import { AccountPicker } from '@/components/account-picker';
 import { BillScanner } from '@/components/bill-scanner';
 import { CategoryPicker } from '@/components/category-picker';
 import { DateField } from '@/components/date-field';
+import {
+  ItemTracker,
+  recognise,
+  trackedFrom,
+  trackedInput,
+  trackedReady,
+  untracked,
+  type Tracked,
+} from '@/components/item-tracker';
 import { ShareList } from '@/components/people';
+import { StorePicker } from '@/components/store-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Line } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -16,18 +26,28 @@ import { findCategory, type Category } from '@/lib/categories';
 import { isDate, localDate } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { saveExpense, type ExpenseDetail, type Money } from '@/lib/expenses';
+import { matchStore, type Groceries } from '@/lib/groceries';
 import type { Household } from '@/lib/households';
 import { add, amountHelp, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
 import type { RecurringBill } from '@/lib/recurring';
 import type { ScannedBill } from '@/lib/scan';
 
-type ItemDraft = { key: string; name: string; price: string; discount: string; people: string[] };
+type ItemDraft = {
+  key: string;
+  name: string;
+  price: string;
+  discount: string;
+  people: string[];
+  buyer: string | null;
+  tracked: Tracked;
+};
 type PayerDraft = { person: string; amount: string; account: string | null; accountName: string | null };
 
 type Props = {
   household: Household;
   money: Money;
   categories: Category[];
+  groceries: Groceries;
   me?: string;
   initial?: ExpenseDetail;
   /** The recurring bill a new expense pays. */
@@ -43,7 +63,7 @@ const optional = (typed: string) => (typed.trim() ? parseAmount(typed) : '0');
 /** Shows a saved amount for editing, leaving zero blank. */
 const editable = (amount: string) => (isZero(amount) ? '' : amount);
 
-export function ExpenseForm({ household, money, categories, me, initial, bill, reload, onSaved }: Props) {
+export function ExpenseForm({ household, money, categories, groceries, me, initial, bill, reload, onSaved }: Props) {
   const { run, busy, error } = useAction();
   // Fixed for the life of the form, so tapping Save again after a lost reply cannot add a copy.
   const [id] = useState(() => initial?.id ?? randomUUID());
@@ -65,20 +85,40 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
   const billPayer = money.people.find((p) => p.id === bill?.payer && p.active);
   const billAccount = money.accounts.find((a) => a.id === bill?.account && a.ownerId === billPayer?.userId);
 
-  const newItem = (): ItemDraft => ({ key: randomUUID(), name: '', price: '', discount: '', people: sharers });
+  const newItem = (): ItemDraft => ({
+    key: randomUUID(),
+    name: '',
+    price: '',
+    discount: '',
+    people: sharers,
+    buyer: null,
+    tracked: untracked,
+  });
   const [title, setTitle] = useState(initial?.title ?? bill?.title ?? '');
   const [category, setCategory] = useState(initial?.category ?? bill?.category ?? null);
   const [date, setDate] = useState(() => initial?.spent_on ?? localDate());
   const [note, setNote] = useState(initial?.note ?? '');
   const [items, setItems] = useState<ItemDraft[]>(
-    () => initial?.items.map((i) => ({ ...i, key: randomUUID(), discount: editable(i.discount) })) ?? [
+    () =>
+      initial?.items.map((i) => ({
+        key: randomUUID(),
+        name: i.name,
+        price: i.price,
+        discount: editable(i.discount),
+        people: i.people,
+        buyer: i.bought_by,
+        tracked: trackedFrom(i, groceries),
+      })) ?? [
         { ...newItem(), price: bill?.amount ?? '' },
       ],
   );
   const [itemized, setItemized] = useState(
     Boolean(
       initial &&
-        (initial.items.length > 1 || initial.items[0].name !== initial.title || !isZero(initial.items[0].discount)),
+        (initial.items.length > 1 ||
+          initial.items[0].name !== initial.title ||
+          initial.items[0].product ||
+          !isZero(initial.items[0].discount)),
     ),
   );
   const [billDiscount, setBillDiscount] = useState(editable(initial?.bill_discount ?? '0'));
@@ -93,13 +133,44 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
     })) ?? [{ person: billPayer?.id ?? mine, amount: '', account: billAccount?.id ?? null, accountName: null }],
   );
 
+  // Shopping: which store, who bought what, and whether it goes to the stock at home.
+  const [store, setStore] = useState(initial?.store ?? null);
+  const [askStore, setAskStore] = useState(false);
+  const isShopping =
+    askStore ||
+    store !== null ||
+    findCategory(categories, category)?.group.icon === 'groceries' ||
+    items.some((i) => i.tracked.product || i.tracked.newName !== null);
+  const [stocked, setStocked] = useState(initial?.items.some((i) => i.product) ? initial.stocked : true);
+  const buyers = new Set(initial?.items.map((i) => i.bought_by) ?? []);
+  const [mixedBuyers, setMixedBuyers] = useState(buyers.size > 1);
+  // Until somebody says otherwise, whoever pays for a new bill also did the shopping.
+  const [shopper, setShopper] = useState<string | null | undefined>(
+    initial && buyers.size === 1 ? initial.items[0].bought_by : initial ? null : undefined,
+  );
+  const mainShopper = shopper === undefined ? payers[0].person : shopper;
+  const buyerOf = (item: ItemDraft) => (mixedBuyers ? item.buyer : mainShopper);
+  const chooseStore = (next: string | null, name: string) => {
+    setStore(next);
+    if (next && !title.trim()) setTitle(name);
+  };
+
   const [scan, setScan] = useState<{ bill: ScannedBill; photo: PickedBill }>();
   const [keepPhoto, setKeepPhoto] = useState(true);
   const fillFromScan = (bill: ScannedBill, photo: PickedBill) => {
     setScan({ bill, photo });
     if (!title.trim()) setTitle(bill.shop);
     if (bill.date) setDate(bill.date);
-    setItems(bill.items.length > 0 ? bill.items.map((i) => ({ ...newItem(), ...i })) : [newItem()]);
+    const scannedStore = matchStore(groceries, bill.shop);
+    if (scannedStore) setStore(scannedStore.id);
+    setItems(
+      bill.items.length > 0
+        ? bill.items.map(({ amount, ...item }) => {
+            const tracked = { ...untracked, ...amount };
+            return { ...newItem(), ...item, tracked: { ...tracked, ...recognise(tracked, item.name, groceries) } };
+          })
+        : [newItem()],
+    );
     setItemized(true);
     setBillDiscount(bill.billDiscount);
     setTax(bill.tax);
@@ -108,6 +179,8 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
 
   const changeItem = (key: string, change: Partial<ItemDraft>) =>
     setItems(items.map((i) => (i.key === key ? { ...i, ...change } : i)));
+  const changeTracked = (item: ItemDraft, change: Partial<Tracked>) =>
+    changeItem(item.key, { tracked: { ...item.tracked, ...change } });
   const chooseCategory = (next: string | null) => {
     setCategory(next);
     // Groceries and restaurants usually have items, so open the list while nothing is filled in yet.
@@ -158,7 +231,7 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
   const paid = payers.map((p) => (payers.length === 1 ? (split?.total ?? null) : parseAmount(p.amount)));
   const unpaid = split && paid.every((a) => a !== null) ? subtract(split.total, add(...(paid as string[]))) : undefined;
   const ready =
-    split && unpaid && isZero(unpaid) && title.trim() && isDate(date) && (!itemized || items.every((i) => i.name.trim()));
+    split && unpaid && isZero(unpaid) && title.trim() && isDate(date) && (!itemized || items.every((i) => i.name.trim() && trackedReady(i.tracked, groceries)));
 
   const save = () =>
     run(async () => {
@@ -169,6 +242,8 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
         {
           title: title.trim(),
           category,
+          store,
+          stocked: itemized && stocked && items.some((i) => trackedInput(i.tracked).quantity !== null),
           ...(bill && { recurring: bill.id, due: bill.next_due }),
           spent_on: date,
           note: note.trim(),
@@ -180,6 +255,8 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
             price: amounts.items[i].price!,
             discount: amounts.items[i].discount!,
             people: item.people,
+            ...trackedInput(itemized ? item.tracked : untracked),
+            bought_by: isShopping ? buyerOf(item) : null,
           })),
           payers: payers.map((p, i) => ({
             person: p.person,
@@ -257,7 +334,57 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
         onChange={chooseCategory}
         reload={reload}
       />
+      {isShopping ? (
+        <StorePicker
+          household={household.id}
+          label="Which store? (optional)"
+          stores={groceries.stores}
+          value={store}
+          suggested={scan?.bill.shop}
+          onChange={chooseStore}
+          reload={reload}
+        />
+      ) : (
+        <View style={styles.start}>
+          <Button small kind="plain" icon="store" label="Add the store" onPress={() => setAskStore(true)} />
+        </View>
+      )}
       <DateField label="Date" value={date} onChange={setDate} />
+    </Card>
+  );
+
+  const shoppers = isShopping && people.length > 1 && (
+    <Card title="Who did the shopping?">
+      <ChipRow label="Bought by">
+        {people.map((p) => (
+          <Chip
+            key={p.id}
+            label={nameOf(p.id)}
+            accessibilityLabel={`Bought by: ${nameOf(p.id)}`}
+            selected={!mixedBuyers && mainShopper === p.id}
+            onPress={() => {
+              setMixedBuyers(false);
+              setShopper(p.id);
+            }}
+          />
+        ))}
+        {itemized && items.length > 1 ? (
+          <Chip
+            label="Different people"
+            selected={mixedBuyers}
+            onPress={() => {
+              if (mixedBuyers) return;
+              setItems(items.map((i) => ({ ...i, buyer: mainShopper })));
+              setMixedBuyers(true);
+            }}
+          />
+        ) : null}
+      </ChipRow>
+      {mixedBuyers ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Choose who bought each item in the list of items.
+        </ThemedText>
+      ) : null}
     </Card>
   );
 
@@ -268,7 +395,9 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
           <Field
             label={`Item ${i + 1}`}
             value={item.name}
-            onChangeText={(name) => changeItem(item.key, { name })}
+            onChangeText={(name) =>
+              changeItem(item.key, { name, tracked: { ...item.tracked, ...recognise(item.tracked, name, groceries) } })
+            }
             maxLength={120}
           />
           <View style={styles.pair}>
@@ -285,7 +414,29 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
               onChange={(discount) => changeItem(item.key, { discount })}
             />
           </View>
+          {isShopping ? (
+            <ItemTracker
+              groceries={groceries}
+              spoken={`Item ${i + 1}`}
+              name={item.name}
+              item={item.tracked}
+              onChange={(change) => changeTracked(item, change)}
+            />
+          ) : null}
           {peopleChips(item, `Item ${i + 1} shared by`)}
+          {isShopping && mixedBuyers ? (
+            <ChipRow label={`Item ${i + 1} bought by`}>
+              {people.map((p) => (
+                <Chip
+                  key={p.id}
+                  label={nameOf(p.id)}
+                  accessibilityLabel={`Item ${i + 1} bought by: ${nameOf(p.id)}`}
+                  selected={item.buyer === p.id}
+                  onPress={() => changeItem(item.key, { buyer: p.id })}
+                />
+              ))}
+            </ChipRow>
+          ) : null}
           {items.length > 1 ? (
             <View style={styles.start}>
               <Button
@@ -299,16 +450,23 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
           ) : null}
         </View>
       ))}
-      <Button kind="secondary" icon="add" label="Add item" onPress={() => setItems([...items, newItem()])} />
+      <Button kind="secondary" icon="add" label="Add item" onPress={() => setItems([...items, { ...newItem(), buyer: mainShopper }])} />
       {items.length === 1 ? (
         <Button
           kind="plain"
           label="Enter one amount instead"
           onPress={() => {
-            changeItem(items[0].key, { discount: '' });
+            changeItem(items[0].key, { discount: '', tracked: untracked });
+            setMixedBuyers(false);
             setItemized(false);
           }}
         />
+      ) : null}
+      {isShopping && items.some((i) => trackedInput(i.tracked).quantity !== null) ? (
+        <ChipRow label="Add these amounts to what is at home?">
+          <Chip label="Yes" accessibilityLabel="Add to what is at home" selected={stocked} onPress={() => setStocked(true)} />
+          <Chip label="No" accessibilityLabel="Do not add to what is at home" selected={!stocked} onPress={() => setStocked(false)} />
+        </ChipRow>
       ) : null}
     </Card>
   ) : null;
@@ -446,6 +604,7 @@ export function ExpenseForm({ household, money, categories, me, initial, bill, r
       side={
         <>
           {paidBy}
+          {shoppers}
           {summary}
         </>
       }

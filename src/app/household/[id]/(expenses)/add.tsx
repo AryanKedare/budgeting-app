@@ -10,6 +10,7 @@ import { useWide } from '@/hooks/use-wide';
 import { listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { getMoney } from '@/lib/expenses';
+import { getGroceries } from '@/lib/groceries';
 import { listBills, type RecurringBill } from '@/lib/recurring';
 import { useSession } from '@/lib/session';
 
@@ -21,9 +22,14 @@ export default function AddExpense() {
   // Keep the bill first opened: if somebody else records it meanwhile, ours must be refused.
   const [opened, setOpened] = useState<RecurringBill | null>();
   const load = useCallback(async () => {
-    const [money, categories, bills] = await Promise.all([getMoney(id), listCategories(id), billId ? listBills(id) : []]);
+    const [money, categories, groceries, bills] = await Promise.all([
+      getMoney(id),
+      listCategories(id),
+      getGroceries(id),
+      billId ? listBills(id) : [],
+    ]);
     setOpened((first) => (first === undefined ? (bills.find((b) => b.id === billId) ?? null) : first));
-    return { money, categories };
+    return { money, categories, groceries };
   }, [id, billId]);
   const { data, error, reload } = useLoader(load);
   if (!household) return <NoHousehold reload={reload} />;

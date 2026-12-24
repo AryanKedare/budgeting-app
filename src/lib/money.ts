@@ -11,15 +11,15 @@ const noCents = new Set(['BIF', 'CLP', 'DJF', 'GNF', 'ISK', 'JPY', 'KMF', 'KRW',
 const threeDecimals = new Set(['BHD', 'IQD', 'JOD', 'KWD', 'LYD', 'OMR', 'TND']);
 const symbols: Record<string, string> = { EUR: '€', INR: '₹', USD: '$', GBP: '£' };
 
-const currencyDigits = (currency: string) => (noCents.has(currency) ? 0 : threeDecimals.has(currency) ? 3 : 2);
-const digitsAfterPoint = (amount: Decimal) => amount.split('.')[1]?.length ?? 0;
+export const currencyDigits = (currency: string) => (noCents.has(currency) ? 0 : threeDecimals.has(currency) ? 3 : 2);
+export const digitsAfterPoint = (amount: Decimal) => amount.split('.')[1]?.length ?? 0;
 
-function toUnits(amount: Decimal, scale: number): bigint {
+export function toUnits(amount: Decimal, scale: number): bigint {
   const [whole, fraction = ''] = amount.split('.');
   return BigInt(whole + fraction.padEnd(scale, '0'));
 }
 
-function fromUnits(units: bigint, scale: number): Decimal {
+export function fromUnits(units: bigint, scale: number): Decimal {
   const digits = (units < 0n ? -units : units).toString().padStart(scale + 1, '0');
   const sign = units < 0n ? '-' : '';
   if (scale === 0) return sign + digits;

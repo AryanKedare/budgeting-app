@@ -10,14 +10,14 @@ const raw = (change: Partial<RawBill> = {}): RawBill => ({
   shop: 'Corner Shop',
   date: '2026-01-31',
   currency: 'EUR',
-  items: [{ name: 'Rice 5 kg', price: '12.50', discount: '' }],
+  items: [{ name: 'Rice 5 kg', quantity: '5 kg', price: '12.50', discount: '' }],
   bill_discount: '',
   tax: '',
   tip: '',
   total: '12.50',
   ...change,
 });
-const item = (price: string, discount = '', name = 'Item') => ({ name, price, discount });
+const item = (price: string, discount = '', name = 'Item', quantity = '') => ({ name, quantity, price, discount });
 const pricesOf = (...prices: string[]) => toForm(raw({ items: prices.map((p) => item(p)) })).items.map((i) => i.price);
 
 describe('turning a scan into a form', () => {
@@ -61,6 +61,11 @@ describe('turning a scan into a form', () => {
     const form = toForm(raw({ items: [item('5.00'), item('-0.25'), item('0.75-'), item('-€1.00')], bill_discount: '1.00' }));
     assert.equal(form.items.length, 1);
     assert.equal(form.billDiscount, '3.00');
+  });
+
+  test('how much was bought is kept only when it is clear', () => {
+    const amounts = toForm(raw({ items: [item('3.00', '', 'Milk', '2 x 1 L'), item('1.06', '', 'Apples', '0.532 kg'), item('1', '', 'Bag', 'some')] }));
+    assert.deepEqual(amounts.items.map((i) => i.amount), [{ amount: '2', unit: 'l' }, { amount: '0.532', unit: 'kg' }, undefined]);
   });
 
   test('impossible or future dates and odd currencies are ignored', () => {

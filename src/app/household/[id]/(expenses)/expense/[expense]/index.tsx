@@ -18,8 +18,10 @@ import { billLinks, chooseBill, photographBill, removeBill, uploadBill, type Pic
 import { findCategory, listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { deleteExpense, getExpense, getMoney } from '@/lib/expenses';
+import { getGroceries } from '@/lib/groceries';
 import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { showPerUnit, showQuantity } from '@/lib/units';
 
 export default function ExpenseScreen() {
   const { id, expense: expenseId, photo } = useLocalSearchParams<{ id: string; expense: string; photo?: string }>();
@@ -27,14 +29,19 @@ export default function ExpenseScreen() {
   const household = households?.find((h) => h.id === id);
   const wide = useWide();
   const load = useCallback(async () => {
-    const [expense, money, categories] = await Promise.all([getExpense(expenseId), getMoney(id), listCategories(id)]);
-    return { expense, money, categories, links: await billLinks(expense?.files ?? []) };
+    const [expense, money, categories, groceries] = await Promise.all([
+      getExpense(expenseId),
+      getMoney(id),
+      listCategories(id),
+      getGroceries(id),
+    ]);
+    return { expense, money, categories, groceries, links: await billLinks(expense?.files ?? []) };
   }, [id, expenseId]);
   const { data, error, reload } = useLoader(load);
   const deleting = useAction();
 
   if (!household || !data) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <Loading />}</Screen>;
-  const { expense, money, categories, links } = data;
+  const { expense, money, categories, groceries, links } = data;
   if (!expense) {
     return (
       <Screen>
@@ -72,6 +79,16 @@ export default function ExpenseScreen() {
   };
 
   const category = findCategory(categories, expense.category)?.fullName;
+  const store = groceries.stores.find((s) => s.id === expense.store)?.name;
+  const buyers = [...new Set(expense.items.map((i) => i.bought_by))];
+  const by = (person: string) => (nameOf(person) === 'You' ? 'you' : nameOf(person));
+  /** "5 kg · €2.25/kg", for items the household keeps track of. */
+  const amountOf = (item: (typeof expense.items)[number]) => {
+    const product = groceries.products.find((p) => p.id === item.product);
+    if (!product || !item.quantity) return null;
+    const { price, quantity } = item;
+    return `${showQuantity(quantity, product.unit)} · ${showPerUnit({ price, quantity }, product.unit, household.currency)}`;
+  };
   const bill = (
     <Card>
       <View>
@@ -80,14 +97,26 @@ export default function ExpenseScreen() {
           {showDate(expense.spent_on)}
           {addedBy ? ` · added by ${addedBy.userId === me ? 'you' : addedBy.name}` : ''}
         </ThemedText>
-        {category ? <ThemedText themeColor="textSecondary">{category}</ThemedText> : null}
+        {category || store ? (
+          <ThemedText themeColor="textSecondary">{[category, store && `from ${store}`].filter(Boolean).join(' · ')}</ThemedText>
+        ) : null}
+        {buyers.length === 1 && buyers[0] ? (
+          <ThemedText themeColor="textSecondary">{`Bought by ${by(buyers[0])}`}</ThemedText>
+        ) : null}
       </View>
       {expense.items.map((item, i) => (
         <View key={i}>
           <Line label={item.name} value={show(item.price)} />
           {compare(item.discount, '0') !== 0 ? <Line label="Item discount" value={`-${show(item.discount)}`} /> : null}
+          {amountOf(item) ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {amountOf(item)}
+            </ThemedText>
+          ) : null}
           <ThemedText type="small" themeColor="textSecondary">
-            {item.people.map(nameOf).join(', ')}
+            {buyers.length > 1
+              ? `Shared by ${item.people.map(by).join(', ')}${item.bought_by ? ` · bought by ${by(item.bought_by)}` : ''}`
+              : item.people.map(nameOf).join(', ')}
           </ThemedText>
         </View>
       ))}

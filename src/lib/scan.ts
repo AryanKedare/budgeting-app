@@ -1,6 +1,7 @@
 import type { RawBill } from '../../supabase/functions/read-bill/read-bill.ts';
 import { isDate, localDate } from './dates.ts';
 import { add, parseAmount, type Decimal } from './money.ts';
+import { readPrintedQuantity, type TypedUnit } from './units.ts';
 
 /**
  * A bill as read from a photo, ready for the form. Amounts are what the form's fields hold:
@@ -10,7 +11,8 @@ export type ScannedBill = {
   shop: string;
   date?: string;
   currency?: string;
-  items: { name: string; price: string; discount: string }[];
+  /** `amount` is how much was bought, if the bill says so clearly. */
+  items: { name: string; price: string; discount: string; amount?: { amount: string; unit: TypedUnit } }[];
   billDiscount: string;
   tax: string;
   tip: string;
@@ -50,7 +52,12 @@ export function toForm(raw: RawBill): ScannedBill {
     currency: /^[A-Z]{3}$/.test(raw.currency) ? raw.currency : undefined,
     items: lines
       .filter((i) => !isRefund(i.price))
-      .map((i) => ({ name: i.name, price: clean(i.price), discount: optional(i.discount) })),
+      .map((i) => ({
+        name: i.name,
+        price: clean(i.price),
+        discount: optional(i.discount),
+        amount: readPrintedQuantity(i.quantity ?? '') ?? undefined,
+      })),
     billDiscount: refunds.length > 0 && discountAmount !== null ? optional(add(discountAmount, ...refunds)) : discount,
     tax: optional(raw.tax),
     tip: optional(raw.tip),
