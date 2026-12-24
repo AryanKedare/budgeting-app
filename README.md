@@ -98,7 +98,7 @@ npm run ios       # needs a simulator or phone
 ## Check
 
 ```bash
-npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports and colours, plus access rules run against the real migrations in an in-memory Postgres
+npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports, trips and colours, plus access rules run against the real migrations in an in-memory Postgres
 npm run typecheck
 npm run lint
 ```

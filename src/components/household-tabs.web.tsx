@@ -7,21 +7,23 @@ import { ThemedText } from '@/components/themed-text';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
+import { useSession } from '@/lib/session';
 
 /** In a phone-sized browser: a Material 3 navigation bar. Big screens use the sidebar instead. */
 export function HouseholdTabs() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const path = usePathname();
+  const household = useSession().households?.find((h) => h.id === id);
   const sidebar = useSidebar();
   return (
     <View style={styles.page}>
       <View style={styles.page}>
         <Slot />
       </View>
-      {sidebar ? null : (
-        <View role="navigation" aria-label="Household" style={[styles.bar, { backgroundColor: theme.card }]}>
-          {sectionsOf(id).map(({ href, label, icon, isCurrent }) => {
+      {sidebar || !household ? null : (
+        <View role="navigation" aria-label={household.name} style={[styles.bar, { backgroundColor: theme.card }]}>
+          {sectionsOf(household).map(({ href, label, icon, isCurrent }) => {
             const current = isCurrent(path);
             return (
               <Link key={label} href={href} aria-current={current ? 'page' : undefined} style={styles.link}>

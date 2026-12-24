@@ -1,8 +1,10 @@
 import type { Alert } from '@/lib/alerts';
 import { supabase } from '@/lib/supabase';
+import type { Space } from '@/lib/trips';
 
 export type Role = 'admin' | 'member';
-export type Household = { id: string; name: string; currency: string; timezone: string };
+/** A home, or a trip: a household with a last day. */
+export type Household = Space & { id: string; name: string; currency: string };
 export type HouseholdWithRole = Household & { role: Role };
 export type Member = { userId: string; name: string; role: Role };
 export type Invite = { code: string; expiresAt: string };
@@ -52,7 +54,7 @@ export async function listHouseholds(): Promise<HouseholdWithRole[]> {
   const rows = await unwrap<{ role: Role; household: Household }[]>(
     supabase
       .from('household_members')
-      .select('role, household:households(id, name, currency, timezone)')
+      .select('role, household:households(id, name, currency, timezone, kind, starts_on, ends_on)')
       .eq('user_id', id),
   );
   return rows.map((r) => ({ ...r.household, role: r.role })).sort((a, b) => a.name.localeCompare(b.name));
@@ -71,6 +73,9 @@ export async function listMembers(householdId: string): Promise<Member[]> {
 
 export const createHousehold = (household: Pick<Household, 'name' | 'currency' | 'timezone'>) =>
   unwrap<string>(supabase.rpc('create_household', household));
+
+export const createTrip = (trip: Pick<Household, 'name' | 'currency' | 'timezone'> & { starts_on: string; ends_on: string }) =>
+  unwrap<string>(supabase.rpc('create_trip', trip));
 
 export const joinHousehold = (code: string) =>
   unwrap<string>(supabase.rpc('join_household', { invite_code: code }));
@@ -95,7 +100,7 @@ export const setOwnAlerts = (household: string, alerts: OwnAlerts) =>
 
 // Admin only; the database enforces this.
 
-export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency'> & Alerts>) =>
+export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency' | 'starts_on' | 'ends_on'> & Alerts>) =>
   requireChange(supabase.from('households').update(changes).eq('id', id).select('id'));
 
 export async function deleteHousehold(id: string) {

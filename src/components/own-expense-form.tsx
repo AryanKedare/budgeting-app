@@ -9,7 +9,7 @@ import { AmountField } from '@/components/expense-form';
 import { isIcon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, ErrorText, Field } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { look, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { uploadBill, type PickedBill } from '@/lib/bills';
 import { isDate, localDate } from '@/lib/dates';
@@ -157,7 +157,7 @@ function Categories({ categories, value, onChange, reload }: CategoriesProps) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
-  note: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },
+  note: { minHeight: 88, paddingTop: look === 'android' ? 26 : 12, textAlignVertical: 'top' },
   bill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   shrink: { flexShrink: 1 },
 });

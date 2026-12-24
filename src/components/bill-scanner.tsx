@@ -50,7 +50,7 @@ export function BillScanner({ household, currency, hasItems, scanned, attach, on
       ) : null}
       {scanned?.currency && scanned.currency !== currency ? (
         <ErrorText>
-          {`This bill looks like it is in ${scanned.currency}, but this household uses ${currency}. Amounts are not converted.`}
+          {`This bill looks like it is in ${scanned.currency}, but expenses here are in ${currency}. Amounts are not converted.`}
         </ErrorText>
       ) : null}
       {scanned ? (

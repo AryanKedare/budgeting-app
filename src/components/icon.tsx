@@ -10,6 +10,7 @@ const symbols = {
   add: symbol('plus', 'add'),
   back: symbol('chevron.backward', 'arrow_back'),
   bills: symbol('calendar', 'event_repeat'),
+  calendar: symbol('calendar', 'calendar_today'),
   camera: symbol('camera', 'photo_camera'),
   check: symbol('checkmark', 'check'),
   chevron: symbol('chevron.forward', 'chevron_right'),
@@ -53,6 +54,8 @@ const symbols = {
 };
 
 export type IconName = keyof typeof symbols;
+/** For Apple's own controls, which take a symbol's name instead of a picture. */
+export const sfSymbol = (name: IconName) => symbols[name].ios!;
 export const isIcon = (name: string | null | undefined): name is IconName => Boolean(name && name in symbols);
 
 /** Decoration beside a label: screen readers skip it. */

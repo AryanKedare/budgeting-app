@@ -3,6 +3,7 @@ import type { ComponentProps, PropsWithChildren } from 'react';
 import { Platform, Pressable, StyleSheet } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { look } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
 
@@ -15,7 +16,7 @@ export function useHeaderOptions(): Options {
   return {
     headerShadowVisible: false,
     headerTintColor: theme.accent,
-    headerTitleStyle: { color: theme.text, ...(Platform.OS !== 'ios' && { fontSize: 22, fontWeight: '600' }) },
+    headerTitleStyle: { color: theme.text, ...(look !== 'ios' && { fontSize: 22, fontWeight: look === 'android' ? '400' : '600' }) },
     headerLargeTitleStyle: { color: theme.text },
     headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: theme.background },
     headerLeft: sidebar ? () => null : undefined,

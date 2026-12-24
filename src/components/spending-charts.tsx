@@ -11,7 +11,7 @@ import { compare, formatMoney, type Decimal } from '@/lib/money';
 import { ticksFor, type Budget, type CategoryTotal, type Split } from '@/lib/report';
 
 // Bars are drawn from approximate numbers. Every amount beside them is exact text.
-const names = { own: 'Only yours', shared: 'Your part of household bills' };
+const names = { own: 'Only yours', shared: 'Your part of shared bills' };
 const some = (amount: Decimal) => compare(amount, '0') > 0;
 
 function Swatch({ color }: { color: string }) {
@@ -40,7 +40,7 @@ export function SplitLegend({ amounts, show }: { amounts?: Split; show?: (amount
   );
 }
 
-/** One bar cut into what you spent alone and your part of household bills. */
+/** One bar cut into what you spent alone and your part of shared bills. */
 function SplitBar({ amounts, largest }: { amounts: Split; largest: number }) {
   const theme = useTheme();
   const width = `${Math.max(1.5, (Number(amounts.total) / largest) * 100)}%` as const;
@@ -71,7 +71,7 @@ export function CategoryBars({ categories, currency }: { categories: CategoryTot
             <SplitBar amounts={c} largest={largest} />
             {some(c.personal) && some(c.household) ? (
               <ThemedText type="small" themeColor="textSecondary">
-                {`${show(c.personal)} only yours · ${show(c.household)} household`}
+                {`${show(c.personal)} only yours · ${show(c.household)} shared`}
               </ThemedText>
             ) : null}
           </View>
@@ -136,7 +136,7 @@ export function MonthColumns({ months, currency, selected, onSelect }: MonthColu
           </ThemedText>
         </View>
         <ThemedText type="small" themeColor="textSecondary">
-          {`${show(shown.personal)} only yours · ${show(shown.household)} household`}
+          {`${show(shown.personal)} only yours · ${show(shown.household)} shared`}
         </ThemedText>
       </View>
       <View style={styles.plotRow}>
@@ -160,7 +160,7 @@ export function MonthColumns({ months, currency, selected, onSelect }: MonthColu
               <Pressable
                 key={m.month}
                 role="button"
-                accessibilityLabel={`${showMonth(m.month)}: ${show(m.total)}, of which ${show(m.personal)} only yours and ${show(m.household)} household`}
+                accessibilityLabel={`${showMonth(m.month)}: ${show(m.total)}, of which ${show(m.personal)} only yours and ${show(m.household)} shared`}
                 accessibilityState={{ selected: m.month === selected }}
                 aria-pressed={m.month === selected}
                 onPress={() => onSelect(m.month)}

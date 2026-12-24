@@ -17,6 +17,7 @@ import { deleteExpense, getExpense, getMoney } from '@/lib/expenses';
 import { getGroceries } from '@/lib/groceries';
 import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { isOver } from '@/lib/trips';
 import { showPerUnit, showQuantity } from '@/lib/units';
 
 export default function ExpenseScreen() {
@@ -42,7 +43,7 @@ export default function ExpenseScreen() {
     return (
       <Screen>
         <ThemedText>This expense has been deleted.</ThemedText>
-        <Button label="Back to the household" onPress={() => router.dismissTo(`/household/${id}`)} />
+        <Button label="Back to expenses" onPress={() => router.dismissTo(`/household/${id}`)} />
       </Screen>
     );
   }
@@ -139,7 +140,8 @@ export default function ExpenseScreen() {
       </Card>
     </>
   );
-  const buttons = canEdit ? (
+  // Its bills can still be attached or removed; see supabase/migrations/20261229000000_trips.sql.
+  const buttons = canEdit && !isOver(household) ? (
     <>
       <ErrorText>{deleting.error}</ErrorText>
       <Button

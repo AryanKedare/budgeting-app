@@ -20,7 +20,7 @@ export default function AddOwnExpense() {
   return (
     <Screen>
       <ThemedText themeColor="textSecondary">
-        Only you can see this. To split something with the people you live with, add it in your household instead.
+        Only you can see this. To split something with others, add it in your household or trip instead.
       </ThemedText>
       <ErrorText>{error}</ErrorText>
       {data ? (

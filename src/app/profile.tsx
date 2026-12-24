@@ -69,7 +69,7 @@ function ProfileForm({ profile, reload }: { profile: Profile; reload: () => Prom
       <Field label="Your name" hint="The people you live with see this." value={name} onChangeText={setName} maxLength={60} />
       <CurrencyField
         label="Your currency"
-        hint="For your personal budget, and the starting choice for households you create."
+        hint="For your personal budget, and the starting choice for households and trips you create."
         value={currency}
         onChange={setCurrency}
       />

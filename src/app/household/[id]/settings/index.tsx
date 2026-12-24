@@ -7,6 +7,8 @@ import { CurrencyField } from '@/components/currency-field';
 import { NoHousehold } from '@/components/no-household';
 import { Avatar } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
+import { TripCard } from '@/components/trip-card';
+import { TripDates } from '@/components/trip-dates';
 import { Badge, Button, Card, Columns, ErrorText, Field, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
@@ -25,8 +27,10 @@ import {
   type Invite,
   type Member,
 } from '@/lib/households';
+import { isDate } from '@/lib/dates';
 import { getMoney, type Money } from '@/lib/expenses';
 import { useSession } from '@/lib/session';
+import { isOver } from '@/lib/trips';
 
 export default function HouseholdSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -47,6 +51,7 @@ export default function HouseholdSettings() {
   const { data, error, reload } = useLoader(load);
 
   if (!household) return <NoHousehold reload={reload} />;
+  const over = isOver(household);
 
   const people = data ? (
     <Members household={household} members={data.members} money={data.money} me={session?.user.id} reload={reload} />
@@ -67,25 +72,28 @@ export default function HouseholdSettings() {
         main={
           <>
             {people}
-            {isAdmin ? <InviteCard household={household} invite={data?.invite ?? null} reload={reload} /> : null}
+            {isAdmin && !over ? <InviteCard household={household} invite={data?.invite ?? null} reload={reload} /> : null}
           </>
         }
         side={
           <>
-            <Card list>
-              <Row
-                leading={<IconTile name="other" />}
-                title="Categories"
-                subtitle="What expenses and bills are sorted into"
-                href={`/household/${id}/settings/categories`}
-              />
-              <Row
-                leading={<IconTile name="notifications" />}
-                title="Notifications"
-                subtitle="When to hear about groceries and bills"
-                href={`/household/${id}/settings/notifications`}
-              />
-            </Card>
+            <TripCard household={household} />
+            {over ? null : (
+              <Card list>
+                <Row
+                  leading={<IconTile name="other" />}
+                  title="Categories"
+                  subtitle="What expenses and bills are sorted into"
+                  href={`/household/${id}/settings/categories`}
+                />
+                <Row
+                  leading={<IconTile name="notifications" />}
+                  title="Notifications"
+                  subtitle={household.kind === 'trip' ? 'When to hear about groceries' : 'When to hear about groceries and bills'}
+                  href={`/household/${id}/settings/notifications`}
+                />
+              </Card>
+            )}
             {isAdmin ? (
               <Settings
                 key={household.id}
@@ -203,7 +211,9 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
       ) : (
         <>
           <ThemedText type="small" themeColor="textSecondary">
-            Create a code and send it to the people you live with.
+            {household.kind === 'trip'
+              ? 'Create a code and send it to the people you travel with.'
+              : 'Create a code and send it to the people you live with.'}
           </ThemedText>
           <Button label="Create invite code" onPress={create} busy={busy} />
         </>
@@ -217,16 +227,21 @@ function Settings({ household, currencyLocked, reload }: Reload & { household: H
   const { run, busy, error } = useAction();
   const [name, setName] = useState(household.name);
   const [currency, setCurrency] = useState(household.currency);
-  const changed = name.trim() !== household.name || currency !== household.currency;
+  const { starts_on, ends_on } = household;
+  const [dates, setDates] = useState(starts_on && ends_on ? { starts_on, ends_on } : null);
+  const moved = dates !== null && (dates.starts_on !== starts_on || dates.ends_on !== ends_on);
+  const datesFine = !dates || (isDate(dates.starts_on) && isDate(dates.ends_on) && dates.ends_on >= dates.starts_on);
+  const changed = name.trim() !== household.name || currency !== household.currency || moved;
   const save = () =>
     run(async () => {
-      await updateHousehold(household.id, { name: name.trim(), ...(currencyLocked ? {} : { currency }) });
+      await updateHousehold(household.id, { name: name.trim(), ...(currencyLocked ? {} : { currency }), ...dates });
       await reload();
     });
 
   return (
     <Card title="Settings">
       <Field label="Name" value={name} onChangeText={setName} maxLength={60} />
+      {dates ? <TripDates dates={dates} onChange={setDates} timezone={household.timezone} /> : null}
       <CurrencyField
         label="Shared currency"
         hint={currencyLocked ? 'Locked once expenses are recorded, because amounts are never converted.' : undefined}
@@ -239,7 +254,7 @@ function Settings({ household, currencyLocked, reload }: Reload & { household: H
         label="Save changes"
         onPress={save}
         busy={busy}
-        disabled={!changed || !name.trim() || !/^[A-Z]{3}$/.test(currency)}
+        disabled={!changed || !datesFine || !name.trim() || !/^[A-Z]{3}$/.test(currency)}
       />
     </Card>
   );
@@ -248,6 +263,7 @@ function Settings({ household, currencyLocked, reload }: Reload & { household: H
 function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
   const { reloadHouseholds } = useSession();
   const { run, busy, error } = useAction();
+  const what = household.kind === 'trip' ? 'trip' : 'household';
 
   const finish = (action: () => Promise<unknown>) =>
     run(async () => {
@@ -262,7 +278,7 @@ function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
   const remove = async () => {
     const ok = await confirm(
       `Delete ${household.name}?`,
-      'This permanently deletes the household and everything in it, for everyone. It cannot be undone.',
+      `This permanently deletes the ${what} and everything in it, for everyone, and takes it out of their monthly reports. It cannot be undone.`,
       'Delete',
     );
     if (ok) await finish(() => deleteHousehold(household.id));
@@ -271,9 +287,9 @@ function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
   return (
     <View style={styles.stack}>
       <ErrorText>{error}</ErrorText>
-      <Button kind="secondary" label="Leave household" onPress={leave} disabled={busy} />
+      <Button kind="secondary" label={`Leave ${what}`} onPress={leave} disabled={busy} />
       {household.role === 'admin' ? (
-        <Button kind="danger" label="Delete household" onPress={remove} disabled={busy} />
+        <Button kind="danger" label={`Delete ${what}`} onPress={remove} disabled={busy} />
       ) : null}
     </View>
   );

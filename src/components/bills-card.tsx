@@ -6,7 +6,7 @@ import { confirm } from '@/components/confirm';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 import { chooseBill, photographBill, removeBill, uploadBill, type PickedBill, type Shelf } from '@/lib/bills';
@@ -101,5 +101,5 @@ export function AttachButtons({ onPick, busy }: { onPick: (bill: PickedBill) => 
 const styles = StyleSheet.create({
   file: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   preview: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 48, flexShrink: 1 },
-  image: { width: 64, height: 64, borderRadius: 12 },
+  image: { width: 64, height: 64, borderRadius: Radius.picture },
 });

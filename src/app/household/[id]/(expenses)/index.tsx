@@ -6,6 +6,7 @@ import { isIcon } from '@/components/icon';
 import { NoHousehold } from '@/components/no-household';
 import { BalanceBars } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
+import { TripCard } from '@/components/trip-card';
 import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
@@ -17,6 +18,7 @@ import { getMoney, listExpenses, pageSize, type ExpenseSummary, type Money } fro
 import type { Household } from '@/lib/households';
 import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
+import { isOver } from '@/lib/trips';
 
 export default function HouseholdOverview() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -58,7 +60,9 @@ export default function HouseholdOverview() {
     <Screen
       onRefresh={reload}
       narrow={!wide}
-      action={{ label: 'Add expense', icon: 'add', onPress: () => router.push(`/household/${id}/add`) }}>
+      action={
+        isOver(household) ? undefined : { label: 'Add expense', icon: 'add', onPress: () => router.push(`/household/${id}/add`) }
+      }>
       <Stack.Screen options={{ title: household.name }} />
       <ErrorText>{error}</ErrorText>
       <Columns
@@ -71,7 +75,12 @@ export default function HouseholdOverview() {
             {list}
           </>
         }
-        side={data ? <Balances household={household} money={data.money} me={me} /> : null}
+        side={
+          <>
+            <TripCard household={household} />
+            {data ? <Balances household={household} money={data.money} me={me} /> : null}
+          </>
+        }
       />
     </Screen>
   );
@@ -201,7 +210,9 @@ function Expenses({ household, money, categories, category, first, me }: Expense
       </Empty>
     ) : (
       <Empty icon="expenses" title="No expenses yet">
-        Add the first one by hand, or scan the bill and let the app fill in the items.
+        {isOver(household)
+          ? 'Nothing was added while this trip was on.'
+          : 'Add the first one by hand, or scan the bill and let the app fill in the items.'}
       </Empty>
     );
   }

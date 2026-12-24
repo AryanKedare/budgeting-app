@@ -81,7 +81,7 @@ export default function Budgets() {
             <Card>{box(everything, 'Everything together')}</Card>
             <Card title="By category">
               <ThemedText type="small" themeColor="textSecondary">
-                Household bills count too when their category has the same name, so Groceries includes your part of the
+                Shared bills count too when their category has the same name, so Groceries includes your part of the
                 household’s groceries.
               </ThemedText>
               {categories.map((c) => box(c.id, c.name))}

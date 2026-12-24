@@ -1,8 +1,9 @@
 /**
- * Every colour in the app, by the job it does. tests/palette.test.ts checks that all text on
- * these is readable (4.5:1 or better) in light and dark.
+ * Every colour in the app, by the job it does. Each platform has its own surfaces: Apple's grouped
+ * greys on iPhone, Material 3 roles on Android. The accent is the same blue-green everywhere.
+ * tests/palette.test.ts checks that all text on these is readable (4.5:1 or better) in light and dark.
  */
-export const Colors = {
+const web = {
   light: {
     text: '#12191D',
     textSecondary: '#4F5B63',
@@ -11,18 +12,23 @@ export const Colors = {
     card: '#FFFFFF',
     field: '#EDF1F3',
     border: '#D5DCE0',
+    /** Around things that have no fill of their own. */
+    outline: '#6B7880',
     /** Main buttons and the current tab only, so it always means "act here" or "you are here". */
     accent: '#0B5C7A',
     onAccent: '#FFFFFF',
     /** Quieter buttons and chosen options. */
     soft: '#D5E9F1',
     onSoft: '#083F54',
+    /** The floating button. */
+    floating: '#0B5C7A',
+    onFloating: '#FFFFFF',
     danger: '#B3261E',
     dangerSoft: '#FBE4E1',
     /** Balance bars. Blue and orange stay apart for colour-blind people; words always say which is which. */
     ahead: '#1B6FA8',
     behind: '#C4600F',
-    /** Reports: what you spent alone, and your part of household bills. Always named beside them. */
+    /** Reports: what you spent alone, and your part of shared bills. Always named beside them. */
     own: '#6A4CE2',
     shared: '#00A07F',
   },
@@ -33,10 +39,13 @@ export const Colors = {
     card: '#182025',
     field: '#242E34',
     border: '#2F3B42',
+    outline: '#8A979F',
     accent: '#7CC8E4',
     onAccent: '#00303F',
     soft: '#143F50',
     onSoft: '#C5E9F6',
+    floating: '#7CC8E4',
+    onFloating: '#00303F',
     danger: '#FFB4AB',
     dangerSoft: '#4A1F1B',
     ahead: '#338CED',
@@ -44,7 +53,80 @@ export const Colors = {
     own: '#9887EF',
     shared: '#00A888',
   },
-} as const;
+};
+type Palette = typeof web;
+
+/** Apple's grouped backgrounds and labels. Secondary text is a step darker than Apple's, to stay readable. */
+const ios: Palette = {
+  light: {
+    ...web.light,
+    text: '#000000',
+    textSecondary: '#636366',
+    background: '#F2F2F7',
+    card: '#FFFFFF',
+    field: '#EFEFF1',
+    border: '#D1D1D6',
+    outline: '#8E8E93',
+    soft: '#DCEAF0',
+    danger: '#C5162A',
+    dangerSoft: '#FCE6E8',
+  },
+  dark: {
+    ...web.dark,
+    text: '#FFFFFF',
+    textSecondary: '#AEAEB2',
+    background: '#000000',
+    card: '#1C1C1E',
+    field: '#2C2C2E',
+    border: '#38383A',
+    outline: '#8E8E93',
+    soft: '#173A48',
+    danger: '#FF8A8C',
+    dangerSoft: '#45191C',
+  },
+};
+
+/** Material 3 roles for our accent: surface containers, secondary container, primary container for the floating button. */
+const android: Palette = {
+  light: {
+    ...web.light,
+    text: '#171C1F', // on surface
+    textSecondary: '#40484C', // on surface variant
+    background: '#EAEEF2', // surface container
+    card: '#F8FBFE', // surface bright
+    field: '#DFE3E7', // surface container highest
+    border: '#C0C8CD', // outline variant
+    outline: '#70787D',
+    accent: '#006685', // primary
+    onAccent: '#FFFFFF',
+    soft: '#CFE6F1', // secondary container
+    onSoft: '#354A53',
+    floating: '#BFE9FF', // primary container
+    onFloating: '#004D65',
+    danger: '#A81414',
+    dangerSoft: '#FFDAD6', // error container
+  },
+  dark: {
+    ...web.dark,
+    text: '#DFE3E7',
+    textSecondary: '#C0C8CD',
+    background: '#0F1417', // surface
+    card: '#1B2023', // surface container
+    field: '#303539',
+    border: '#40484C',
+    outline: '#8A9297',
+    accent: '#87D1F0',
+    onAccent: '#003546',
+    soft: '#364954',
+    onSoft: '#D2E9F5',
+    floating: '#004D65',
+    onFloating: '#BFE9FF',
+    danger: '#FFB4AB',
+    dangerSoft: '#5C1512',
+  },
+};
+
+export const Palettes = { ios, android, web };
 
 /**
  * One colour per person, in the order they joined. The order matters: neighbours were checked to

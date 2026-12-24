@@ -19,7 +19,7 @@ export default function JoinHousehold() {
       <Card>
         <Field
           label="Invite code"
-          hint="Ask a household admin for this. Codes last 7 days."
+          hint="Ask an admin of the household or trip for this. Codes last 7 days."
           value={code}
           onChangeText={setCode}
           placeholder="A1B2-C3D4-E5F6"
@@ -28,7 +28,7 @@ export default function JoinHousehold() {
           autoFocus
         />
         <ErrorText>{error}</ErrorText>
-        <Button label="Join household" onPress={join} busy={busy} disabled={!code.trim()} />
+        <Button label="Join" onPress={join} busy={busy} disabled={!code.trim()} />
       </Card>
     </Screen>
   );

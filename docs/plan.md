@@ -8,6 +8,12 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Admin:** whoever creates a household is its admin, with every power inside it, including editing
   any shared entry. There can be several admins, and never none. Admins cannot see personal expenses.
 - **Several households:** a person can belong to many, with a separate role in each.
+- **Trips** are households with a first and a last day, for sharing costs for a while. A trip has its own people, admins,
+  currency and categories. It has no recurring bills.
+  - The last day still counts, by the clock where the trip was created. After it nothing can be added or changed and
+    nobody can join. People can still settle up and attach bills.
+  - Nothing is deleted by itself. An admin can move the last day to open the trip again, or delete the trip.
+  - Your part of a trip is in your monthly report, like any shared bill.
 - **Exact prices:** prices and quantities are stored as exact decimals (`numeric`, never floating
   point), as typed. They are never rounded.
   - A total that cannot be divided into equal cents is split so the shares still add up exactly:
@@ -66,15 +72,21 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 
 ## Design
 
+- **Each platform's own look:** Apple's design on iPhone, Material 3 on Android, and a look of our own in browsers.
+  `look` in `src/constants/theme.ts` decides, and corners, type and colours follow from it.
+  - iPhone: grouped lists, capsule buttons, large titles, the main action as a glass button in the header, and the
+    system's date picker.
+  - Android: segmented lists, filled text fields, outlined chips, ripples, a floating button, and Material's date picker.
 - **Navigation:** a household has five sections: Expenses, Bills, Groceries, Settle up, Household. That is
   the most Android allows, so the grocery list is at the top of Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
   small screens and a sidebar on big ones.
 - **Your money** sits outside the households, on the home page and at the top of the sidebar.
 - **Charts** always show the exact amounts as text. The month chart covers 6 months on a phone and 12 on a big screen.
 - **Two columns** appear only where there is room for them beside the sidebar.
+- **Trips** leave out Bills, and Groceries once they are over. Their last section is called Trip.
 - **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
-  `src/constants/palette.ts`; `tests/palette.test.ts` checks that text on them is readable.
+  `src/constants/palette.ts`, one set per platform; `tests/palette.test.ts` checks that text on them is readable.
 
 ## Phases
 
@@ -96,5 +108,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
    mute or change their own. Android first. Recurring bills that are due use the same notifications.
 6. **Personal budgets and reports (built):** private expenses, budgets, and a monthly report of personal
    plus household spending. Charts use the space on big screens.
-7. **Release:** password reset, account deletion, testing on real phones, installable Android build,
+7. **Trips and platform design (built; not yet seen on a real iPhone or Android phone):** shared spaces with a last day,
+   Apple's design on iPhone and Material 3 on Android.
+8. **Release:** password reset, account deletion, testing on real phones, installable Android build,
    iPhone build, web hosting.

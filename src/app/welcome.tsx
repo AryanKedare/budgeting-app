@@ -14,7 +14,8 @@ const features = [
   ['bills', 'Bills that come round again', 'Add rent, Wi-Fi and electricity once. When one is due, record it in a tap or two.'],
   ['settle', 'Settle up simply', 'See the fewest payments that make everybody even.'],
   ['groceries', 'Shop from one list', 'Anybody adds what is needed, and everybody hears about it. Compare prices between stores.'],
-  ['money', 'Keep your own budget', 'Add private expenses and see each month, your part of household bills included.'],
+  ['money', 'Keep your own budget', 'Add private expenses and see each month, your part of shared bills included.'],
+  ['travel', 'Make room for a trip', 'Split a holiday with whoever comes along. It closes after the last day, and you settle up.'],
 ] as const;
 
 const example: Money = {

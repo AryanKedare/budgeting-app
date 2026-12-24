@@ -26,10 +26,10 @@ type Props = {
   onSaved: (id: string) => void;
 };
 
-const soon = [
-  { label: 'Today', daysAgo: 0 },
-  { label: 'Tomorrow', daysAgo: -1 },
-  { label: 'In a week', daysAgo: -7 },
+const soon = () => [
+  { label: 'Today', date: localDate() },
+  { label: 'Tomorrow', date: localDate(-1) },
+  { label: 'In a week', date: localDate(-7) },
 ];
 
 export function RecurringForm({ household, money, categories, me, initial, reload, onSaved }: Props) {
@@ -110,7 +110,7 @@ export function RecurringForm({ household, money, categories, me, initial, reloa
                 />
               ))}
             </ChipRow>
-            <DateField label="Next due date" value={due} onChange={setDue} quick={soon} />
+            <DateField label="Next due date" value={due} onChange={setDue} quick={soon()} />
           </Card>
         </>
       }

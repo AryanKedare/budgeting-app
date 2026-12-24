@@ -59,7 +59,8 @@ function Navigator() {
             />
             <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
             <Stack.Screen name="household/new" options={{ title: 'New household' }} />
-            <Stack.Screen name="household/join" options={{ title: 'Join a household' }} />
+            <Stack.Screen name="household/new-trip" options={{ title: 'New trip' }} />
+            <Stack.Screen name="household/join" options={{ title: 'Join with a code' }} />
             {/* These have headers of their own. */}
             <Stack.Screen name="money" options={{ headerShown: false }} />
             <Stack.Screen name="household/[id]" options={{ headerShown: false }} />

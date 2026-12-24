@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { ExpenseForm } from '@/components/expense-form';
 import { NoHousehold } from '@/components/no-household';
 import { ThemedText } from '@/components/themed-text';
+import { TripCard } from '@/components/trip-card';
 import { Empty, ErrorText, Loading, Screen } from '@/components/ui';
 import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
@@ -13,6 +14,7 @@ import { getMoney } from '@/lib/expenses';
 import { getGroceries } from '@/lib/groceries';
 import { listBills, type RecurringBill } from '@/lib/recurring';
 import { useSession } from '@/lib/session';
+import { isOver } from '@/lib/trips';
 
 export default function AddExpense() {
   const { id, bill: billId } = useLocalSearchParams<{ id: string; bill?: string }>();
@@ -33,6 +35,13 @@ export default function AddExpense() {
   }, [id, billId]);
   const { data, error, reload } = useLoader(load);
   if (!household) return <NoHousehold reload={reload} />;
+  if (isOver(household)) {
+    return (
+      <Screen>
+        <TripCard household={household} />
+      </Screen>
+    );
+  }
   const missing = Boolean(billId) && opened === null;
 
   return (

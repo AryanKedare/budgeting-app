@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, ErrorText, Field } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { look, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -168,7 +168,7 @@ function ItemRow({ item, got, note, onTick, onEdit }: RowProps) {
         accessibilityLabel={`Got ${spoken}`}
         onPress={onTick}
         style={styles.tick}>
-        <View style={[styles.circle, { borderColor: got ? theme.accent : theme.textSecondary }, got && { backgroundColor: theme.accent }]}>
+        <View style={[styles.box, { borderColor: got ? theme.accent : look === 'ios' ? theme.outline : theme.textSecondary }, got && { backgroundColor: theme.accent }]}>
           {got ? <Icon name="check" size={16} color={theme.onAccent} /> : null}
         </View>
       </Pressable>
@@ -220,12 +220,15 @@ function EditItem({ item, reload, close }: { item: ListItem; reload: () => Promi
   );
 }
 
+const boxSize = look === 'android' ? 20 : 26;
+
 const styles = StyleSheet.create({
   fields: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   name: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'stretch', paddingRight: Spacing.three },
   tick: { width: 58, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  // A circle as in Apple's Reminders; Material's checkbox is square.
+  box: { width: boxSize, height: boxSize, borderRadius: look === 'android' ? 2 : boxSize / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, justifyContent: 'center', paddingVertical: 10 },
   struck: { textDecorationLine: 'line-through' },
   edit: { padding: Spacing.three, gap: 12 },

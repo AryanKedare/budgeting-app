@@ -97,7 +97,7 @@ export default function YourMoney() {
   const paid = compare(report.paid.total, '0') > 0 || compare(report.paid.received, '0') > 0 ? (
     <Card title="What you paid">
       <ThemedText type="small" themeColor="textSecondary">
-        Money that left your accounts: your own expenses, household bills you paid for everybody, and what you paid back.
+        Money that left your accounts: your own expenses, shared bills you paid for everybody, and what you paid back.
       </ThemedText>
       {report.paid.accounts.map((a) => (
         <Line key={a.name ?? ''} label={a.name ?? 'Account not noted'} value={show(a.amount)} />
@@ -189,7 +189,7 @@ function Entries({ entries, month, currency, all }: EntriesProps) {
   if (entries.length === 0) {
     return (
       <Empty icon="money" title={`Nothing in ${showMonth(month)}`}>
-        Expenses you add here are private. Your part of household bills is included by itself.
+        Expenses you add here are private. Your part of household and trip bills is included by itself.
       </Empty>
     );
   }

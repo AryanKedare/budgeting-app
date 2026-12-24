@@ -19,7 +19,7 @@ import { ShareList } from '@/components/people';
 import { StorePicker } from '@/components/store-picker';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Line } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { look, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { uploadBill, type PickedBill } from '@/lib/bills';
 import { findCategory, type Category } from '@/lib/categories';
@@ -643,5 +643,5 @@ const styles = StyleSheet.create({
   start: { alignItems: 'flex-start' },
   pair: { flexDirection: 'row', gap: Spacing.two },
   amount: { flexGrow: 1, flexShrink: 1 },
-  note: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },
+  note: { minHeight: 88, paddingTop: look === 'android' ? 26 : 12, textAlignVertical: 'top' },
 });

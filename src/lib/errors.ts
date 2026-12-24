@@ -4,6 +4,8 @@ const messages: Record<string, string> = {
   not_admin: 'Only a household admin can do that.',
   last_admin: 'This is the only admin. Make someone else an admin first, or delete the household.',
   invalid_invite: 'That invite code is wrong or has expired. Ask an admin for a new one.',
+  trip_over: 'This trip is over, so nothing can be added or changed. An admin can move its last day to open it again.',
+  trip_already_over: 'The last day has already passed. Choose today or later.',
   invalid_timezone: 'That time zone was not recognised.',
   not_a_member: 'That person is no longer in this household.',
   not_allowed: 'You are not in this household.',
@@ -54,6 +56,7 @@ export function errorMessage(error: unknown): string {
     return 'Could not reach the server. Check your connection and try again.';
   }
   if (message.includes('account_name_not_a_number')) return 'Use a nickname, not the account or card number.';
+  if (message.includes('trip_dates')) return 'A trip cannot end before it starts.';
   if (message.includes('personal_categories_name_idx')) return messages.category_exists;
   return messages[message] ?? message;
 }

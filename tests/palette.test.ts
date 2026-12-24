@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { Colors, contrast, ExtraPersonColor, PeopleColors, textOn } from '../src/constants/palette.ts';
+import { contrast, ExtraPersonColor, Palettes, PeopleColors, textOn } from '../src/constants/palette.ts';
 
 const pairs = [
   ['text', 'background'],
@@ -14,15 +14,17 @@ const pairs = [
   ['accent', 'card'],
   ['onAccent', 'accent'],
   ['onSoft', 'soft'],
+  ['onFloating', 'floating'],
   ['danger', 'background'],
   ['danger', 'card'],
   ['danger', 'dangerSoft'],
 ] as const;
 
-for (const mode of ['light', 'dark'] as const) {
-  test(`all text is readable in ${mode} mode`, () => {
+for (const platform of ['ios', 'android', 'web'] as const) for (const mode of ['light', 'dark'] as const) {
+  const colors = Palettes[platform][mode];
+  test(`all text is readable in ${mode} mode on ${platform}`, () => {
     for (const [text, surface] of pairs) {
-      const ratio = contrast(Colors[mode][text], Colors[mode][surface]);
+      const ratio = contrast(colors[text], colors[surface]);
       assert.ok(ratio >= 4.5, `${text} on ${surface} is only ${ratio.toFixed(2)}:1`);
     }
     for (const color of [...PeopleColors[mode], ExtraPersonColor[mode]]) {
@@ -30,8 +32,12 @@ for (const mode of ['light', 'dark'] as const) {
     }
   });
 
-  test(`chart bars stand out in ${mode} mode`, () => {
-    for (const bar of ['ahead', 'behind', 'own', 'shared', 'danger', 'onSoft'] as const) assert.ok(contrast(Colors[mode][bar], Colors[mode].card) >= 3, bar);
+  test(`boxes and circles without a fill can be seen in ${mode} mode on ${platform}`, () => {
+    assert.ok(contrast(colors.outline, colors.card) >= 3);
+  });
+
+  test(`chart bars stand out in ${mode} mode on ${platform}`, () => {
+    for (const bar of ['ahead', 'behind', 'own', 'shared', 'danger', 'onSoft'] as const) assert.ok(contrast(colors[bar], colors.card) >= 3, bar);
   });
 }
 

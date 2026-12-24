@@ -33,6 +33,7 @@ export default function NotificationSettings() {
               title="For you"
               start={data.own}
               everyone={data.everyone}
+              bills={household.kind === 'home'}
               timezone={household.timezone}
               save={async (alerts) => {
                 await setOwnAlerts(id, alerts);
@@ -49,6 +50,7 @@ export default function NotificationSettings() {
                   title={`For everyone in ${household.name}`}
                   hint="Counts for people who have not chosen their own."
                   start={data.everyone}
+                  bills={household.kind === 'home'}
                   timezone={household.timezone}
                   save={async (alerts) => {
                     // Without "same as everyone" on offer, neither can be null.
@@ -59,7 +61,7 @@ export default function NotificationSettings() {
               ) : (
                 <Card title={`For everyone in ${household.name}`}>
                   <Line label="Grocery list" value={showAlert(data.everyone.list_alert)} />
-                  <Line label="Bills due" value={showAlert(data.everyone.bill_alert)} />
+                  {household.kind === 'home' ? <Line label="Bills due" value={showAlert(data.everyone.bill_alert)} /> : null}
                   <ThemedText type="small" themeColor="textSecondary">
                     {`An admin sets this. Times follow the clock in ${cityOf(household.timezone)}.`}
                   </ThemedText>
@@ -79,11 +81,13 @@ type FormProps = {
   start: OwnAlerts;
   /** Offers "same as everyone". */
   everyone?: Alerts;
+  /** Trips have no recurring bills to hear about. */
+  bills: boolean;
   timezone: string;
   save: (alerts: OwnAlerts) => Promise<void>;
 };
 
-function AlertForm({ title, hint, start, everyone, timezone, save }: FormProps) {
+function AlertForm({ title, hint, start, everyone, bills, timezone, save }: FormProps) {
   const [list, setList] = useState(start.list_alert);
   const [bill, setBill] = useState(start.bill_alert);
   const { run, busy, error } = useAction();
@@ -106,14 +110,16 @@ function AlertForm({ title, hint, start, everyone, timezone, save }: FormProps) 
         everyone={everyone?.list_alert}
         timezone={timezone}
       />
-      <AlertPicker
-        label="Bills due"
-        about="bill"
-        value={bill}
-        onChange={setBill}
-        everyone={everyone?.bill_alert}
-        timezone={timezone}
-      />
+      {bills ? (
+        <AlertPicker
+          label="Bills due"
+          about="bill"
+          value={bill}
+          onChange={setBill}
+          everyone={everyone?.bill_alert}
+          timezone={timezone}
+        />
+      ) : null}
       <ErrorText>{error}</ErrorText>
       <Button label="Save changes" busy={busy} disabled={!changed || unfinished} onPress={() => run(() => save(ready))} />
     </Card>

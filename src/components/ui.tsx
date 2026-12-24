@@ -1,5 +1,5 @@
 import { Link, Stack, type Href } from 'expo-router';
-import { Children, Fragment, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useState, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -13,15 +13,21 @@ import {
   type TextInputProps,
 } from 'react-native';
 
-import { Icon, type IconName } from '@/components/icon';
+import { Icon, sfSymbol, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { Palettes } from '@/constants/palette';
+import { look, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar, useWide } from '@/hooks/use-wide';
 
-/** Pressed everywhere, and hovered with a mouse on the web. */
+/** Pressed, and hovered with a mouse on the web. Android shows a ripple instead; see useRipple. */
 const feedback = (state: PressableStateCallbackType) =>
-  state.pressed ? 0.7 : (state as { hovered?: boolean }).hovered ? 0.88 : 1;
+  look === 'android' ? 1 : state.pressed ? 0.7 : (state as { hovered?: boolean }).hovered ? 0.88 : 1;
+
+/** Android's answer to a touch, in the colour of what is on the surface. Other platforms ignore it. */
+export function useRipple(on: ThemeColor = 'text') {
+  return { color: `${useTheme()[on]}1F`, foreground: true };
+}
 
 export type ScreenAction = { label: string; icon: IconName; onPress: () => void };
 
@@ -64,17 +70,19 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
 function MainAction({ label, icon, onPress }: ScreenAction) {
   const theme = useTheme();
   const sidebar = useSidebar();
+  const ripple = useRipple('onFloating');
   if (Platform.OS === 'ios') {
+    // The system's own button, which is Liquid Glass from iOS 26 on. It draws a white symbol, so the tint stays dark.
     return (
-      <Stack.Screen
-        options={{
-          headerRight: () => (
-            <Pressable role="button" accessibilityLabel={label} onPress={onPress} style={styles.headerIcon}>
-              <Icon name={icon} color={theme.accent} />
-            </Pressable>
-          ),
-        }}
-      />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          icon={sfSymbol(icon)}
+          variant="prominent"
+          tintColor={Palettes.ios.light.accent}
+          accessibilityLabel={label}
+          onPress={onPress}
+        />
+      </Stack.Toolbar>
     );
   }
   if (sidebar) {
@@ -97,9 +105,10 @@ function MainAction({ label, icon, onPress }: ScreenAction) {
         role="button"
         accessibilityLabel={label}
         onPress={onPress}
-        style={(state) => [styles.floating, { backgroundColor: theme.accent, opacity: feedback(state) }]}>
-        <Icon name={icon} size={24} color={theme.onAccent} />
-        <ThemedText type="strong" themeColor="onAccent">
+        android_ripple={ripple}
+        style={(state) => [styles.floating, { backgroundColor: theme.floating, opacity: feedback(state) }]}>
+        <Icon name={icon} size={24} color={theme.onFloating} />
+        <ThemedText type="strong" themeColor="onFloating">
           {label}
         </ThemedText>
       </Pressable>
@@ -109,7 +118,7 @@ function MainAction({ label, icon, onPress }: ScreenAction) {
 
 type CardProps = PropsWithChildren<{
   title?: string;
-  /** For `Row`s: edge to edge, with a line between each. */
+  /** For `Row`s: edge to edge, with a line between each. On Android each is its own surface, a sliver apart. */
   list?: boolean;
 }>;
 
@@ -118,23 +127,60 @@ export function Card({ title, list, children }: CardProps) {
   return (
     <View style={styles.section}>
       {title ? (
-        <ThemedText type="subtitle" role="heading" style={styles.sectionTitle}>
+        <ThemedText
+          type="section"
+          role="heading"
+          themeColor={look === 'android' ? 'accent' : 'text'}
+          style={styles.sectionTitle}>
           {title}
         </ThemedText>
       ) : null}
-      <View style={[styles.card, list && styles.list, { backgroundColor: theme.card }]}>
-        {list
-          ? Children.toArray(children).map((child, i) => (
-              <Fragment key={i}>
-                {i > 0 ? <View style={[styles.separator, { backgroundColor: theme.border }]} /> : null}
-                {child}
-              </Fragment>
-            ))
-          : children}
-      </View>
+      {list ? (
+        <List>{children}</List>
+      ) : (
+        <View style={[styles.card, { backgroundColor: theme.card }]}>{children}</View>
+      )}
     </View>
   );
 }
+
+function List({ children }: PropsWithChildren) {
+  const theme = useTheme();
+  const items = Children.toArray(children);
+  if (look === 'android') {
+    return (
+      <View style={styles.segments}>
+        {items.map((child, i) => (
+          <View
+            key={i}
+            style={[
+              styles.segment,
+              { backgroundColor: theme.card },
+              i === 0 && styles.firstSegment,
+              i === items.length - 1 && styles.lastSegment,
+            ]}>
+            {child}
+          </View>
+        ))}
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.list, { backgroundColor: theme.card }]}>
+      {items.map((child, i) => (
+        <Fragment key={i}>
+          {i > 0 ? (
+            <View style={[styles.separator, { backgroundColor: theme.border }, look === 'ios' && startsWithPicture(child) && styles.inset]} />
+          ) : null}
+          {child}
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
+/** Apple starts the line between rows where their text starts. */
+const startsWithPicture = (row: ReactNode) => isValidElement<{ leading?: ReactNode }>(row) && Boolean(row.props.leading);
 
 type RowProps = {
   leading?: ReactNode;
@@ -155,12 +201,16 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
   const theme = useTheme();
   // Android has no arrows on rows, and a phone-sized browser needs the space for the text.
   const roomy = useSidebar();
+  const ripple = useRipple();
+  const [pressed, setPressed] = useState(false);
+  const touch = { android_ripple: ripple, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
+  const style = [styles.row, pressed && look !== 'android' && { backgroundColor: theme.field }];
   const content = (
     <>
       {leading}
       <View style={styles.rowText}>
         <View style={styles.rowLine}>
-          <ThemedText type="strong" style={styles.shrink}>
+          <ThemedText type={look === 'web' ? 'strong' : 'default'} style={styles.shrink}>
             {title}
           </ThemedText>
           {value ? (
@@ -182,14 +232,14 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
           </View>
         ) : null}
       </View>
-      {href && (Platform.OS === 'ios' || roomy) ? <Icon name="chevron" size={16} color={theme.textSecondary} /> : null}
+      {href && (look === 'ios' || roomy) ? <Icon name="chevron" size={16} color={theme.textSecondary} /> : null}
     </>
   );
   const spoken = accessibilityLabel ?? [title, subtitle, value, note].filter(Boolean).join(', ');
   if (href) {
     return (
       <Link href={href} withAnchor={elsewhere} asChild>
-        <Pressable role="link" accessibilityLabel={spoken} style={StyleSheet.flatten(styles.row)}>
+        <Pressable role="link" accessibilityLabel={spoken} style={StyleSheet.flatten(style)} {...touch}>
           {content}
         </Pressable>
       </Link>
@@ -201,7 +251,8 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
         role="button"
         accessibilityLabel={spoken}
         onPress={onPress}
-        style={(state) => [styles.row, { opacity: feedback(state) }]}>
+        style={style}
+        {...touch}>
         {content}
       </Pressable>
     );
@@ -263,12 +314,16 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const inactive = Boolean(busy || disabled);
-  const [background, color] = {
-    primary: [theme.accent, theme.onAccent],
-    secondary: [theme.soft, theme.onSoft],
-    danger: [theme.dangerSoft, theme.danger],
-    plain: ['transparent', theme.accent],
-  }[kind];
+  const [background, on] = (
+    {
+      primary: [theme.accent, 'onAccent'],
+      secondary: [theme.soft, 'onSoft'],
+      danger: [theme.dangerSoft, 'danger'],
+      plain: ['transparent', 'accent'],
+    } as const
+  )[kind];
+  const color = theme[on];
+  const ripple = useRipple(on);
   return (
     <Pressable
       role="button"
@@ -276,9 +331,12 @@ export function Button({
       accessibilityState={{ disabled: inactive, busy }}
       disabled={inactive}
       onPress={onPress}
+      android_ripple={ripple}
+      hitSlop={small && look === 'android' ? 4 : 0}
       style={(state) => [
         styles.button,
         small && styles.buttonSmall,
+        look === 'android' && state.pressed && styles.buttonPressed,
         { backgroundColor: background, opacity: inactive ? 0.45 : feedback(state) },
       ]}>
       {busy ? (
@@ -292,6 +350,43 @@ export function Button({
         </>
       )}
     </Pressable>
+  );
+}
+
+type FieldBoxProps = PropsWithChildren<{ label: string; focused?: boolean; locked?: boolean; error?: boolean }>;
+
+/**
+ * The label and box around something that can be filled in. Its content should use `fieldContent`, so
+ * that all of the box can be touched. Material puts the label inside, over a line that thickens.
+ */
+export function FieldBox({ label, focused, locked, error, children }: FieldBoxProps) {
+  const theme = useTheme();
+  if (look === 'android') {
+    const mark = error ? 'danger' : focused ? 'accent' : 'textSecondary';
+    return (
+      <View style={[styles.materialBox, { backgroundColor: locked ? 'transparent' : theme.field }]}>
+        <ThemedText type="caption" themeColor={mark} numberOfLines={1} style={styles.materialLabel}>
+          {label}
+        </ThemedText>
+        {children}
+        <View style={[styles.indicator, { height: focused || error ? 2 : 1, backgroundColor: locked ? theme.border : theme[mark] }]} />
+      </View>
+    );
+  }
+  return (
+    <View style={styles.field}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+      <View
+        style={[
+          styles.box,
+          {
+            backgroundColor: locked ? 'transparent' : theme.field,
+            borderColor: error ? theme.danger : locked ? theme.border : focused ? theme.accent : theme.field,
+          },
+        ]}>
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -309,29 +404,23 @@ export function Field({
   const locked = input.editable === false;
   return (
     <View style={styles.field}>
-      <ThemedText type="smallBold">{label}</ThemedText>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={theme.textSecondary}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          styles.input,
-          {
-            color: locked ? theme.textSecondary : theme.text,
-            backgroundColor: locked ? 'transparent' : theme.field,
-            borderColor: error ? theme.danger : locked ? theme.border : focused ? theme.accent : theme.field,
-          },
-          style,
-        ]}
-        {...input}
-      />
+      <FieldBox label={label} focused={focused} locked={locked} error={Boolean(error)}>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={theme.textSecondary}
+          selectionColor={theme.accent}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[fieldContent, styles.input, { color: locked ? theme.textSecondary : theme.text }, style]}
+          {...input}
+        />
+      </FieldBox>
       <ErrorText>{error}</ErrorText>
       {hint && !error ? (
         <ThemedText type="small" themeColor="textSecondary">
@@ -367,6 +456,9 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel, disab
   const theme = useTheme();
   const color = selected ? theme.onSoft : theme.text;
   const mark = selected ? 'check' : icon;
+  const ripple = useRipple();
+  // Material outlines the choices that are not taken; the others fill them.
+  const outlined = look === 'android' && !selected;
   return (
     <Pressable
       role="button"
@@ -375,9 +467,15 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel, disab
       aria-pressed={selected}
       disabled={disabled}
       onPress={onPress}
+      android_ripple={ripple}
+      hitSlop={chipSlop}
       style={(state) => [
         styles.chip,
-        { backgroundColor: selected ? theme.soft : plain ? theme.card : theme.field, opacity: disabled ? 0.45 : feedback(state) },
+        {
+          backgroundColor: selected ? theme.soft : outlined ? 'transparent' : plain ? theme.card : theme.field,
+          borderColor: outlined ? theme.outline : 'transparent',
+          opacity: disabled ? 0.45 : feedback(state),
+        },
       ]}>
       {mark ? <Icon name={mark} size={18} color={color} /> : null}
       <ThemedText type="smallBold" style={{ color }}>
@@ -447,13 +545,23 @@ export function Loading() {
   return <ActivityIndicator accessibilityLabel="Loading" color={theme.accent} style={{ padding: Spacing.five }} />;
 }
 
+// Material's chips are 32 high and Apple's buttons 40; both can be touched over a larger area.
+const chipSlop = { ios: { top: 2, bottom: 2 }, android: { top: 8, bottom: 8, left: 4, right: 4 }, web: undefined }[look];
+
+/** Room inside a FieldBox. */
+export const fieldContent = StyleSheet.create({
+  room: look === 'android' ? { minHeight: 56, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 } : { minHeight: 46, paddingHorizontal: 14 },
+}).room;
+
+/** Apple's list icons are a little smaller. */
+const tileSize = look === 'ios' ? 36 : 40;
+
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, padding: Spacing.three, alignItems: 'center' },
   left: { alignItems: 'flex-start' },
   content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.four, paddingBottom: Spacing.five },
   narrow: { maxWidth: 520 },
   aboveAction: { paddingBottom: 96 },
-  headerIcon: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   headerButton: { paddingHorizontal: Spacing.three },
   floating: {
     position: 'absolute',
@@ -462,17 +570,23 @@ const styles = StyleSheet.create({
     minHeight: 56,
     paddingLeft: Spacing.three,
     paddingRight: 20,
-    borderRadius: 18,
+    borderRadius: Radius.floating,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
     boxShadow: '0 4px 14px rgba(11, 16, 19, 0.28)',
   },
   section: { gap: 10 },
-  sectionTitle: { paddingHorizontal: Spacing.one },
+  sectionTitle: { paddingHorizontal: look === 'web' ? Spacing.one : Spacing.three },
   card: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.three },
-  list: { paddingVertical: Spacing.one, paddingHorizontal: 0, gap: 0 },
-  separator: { height: StyleSheet.hairlineWidth, marginHorizontal: Spacing.three },
+  list: { borderRadius: Radius.card, overflow: 'hidden', paddingVertical: look === 'web' ? Spacing.one : 0 },
+  separator: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.three, marginRight: Spacing.three },
+  inset: { marginLeft: Spacing.three + 36 + 12 },
+  segments: { gap: 2 },
+  segment: { borderRadius: Radius.inner, overflow: 'hidden' },
+  firstSegment: { borderTopLeftRadius: Radius.card, borderTopRightRadius: Radius.card },
+  lastSegment: { borderBottomLeftRadius: Radius.card, borderBottomRightRadius: Radius.card },
   row: {
     minHeight: 60,
     paddingHorizontal: Spacing.three,
@@ -487,36 +601,41 @@ const styles = StyleSheet.create({
   shrink: { flexShrink: 1 },
   center: { textAlign: 'center' },
   figures: { fontVariant: ['tabular-nums'] },
-  tile: { minWidth: 40, minHeight: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tile: { minWidth: tileSize, minHeight: tileSize, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
   button: {
     minHeight: 50,
     paddingHorizontal: 20,
     paddingVertical: Spacing.two,
     borderRadius: Radius.full,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
   },
+  // Material's buttons get squarer under a finger.
+  buttonPressed: { borderRadius: 16 },
   buttonLabel: { flexShrink: 1, textAlign: 'center' },
-  buttonSmall: { minHeight: 44, paddingHorizontal: Spacing.three },
+  buttonSmall: { minHeight: look === 'android' ? 40 : 44, paddingHorizontal: Spacing.three },
   field: { gap: 6 },
+  box: { borderWidth: 2, borderRadius: Radius.field },
+  materialBox: { borderTopLeftRadius: Radius.field, borderTopRightRadius: Radius.field, overflow: 'hidden' },
+  materialLabel: { position: 'absolute', top: 8, left: 16, right: 16, zIndex: 1, pointerEvents: 'none' },
+  indicator: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   input: {
-    minHeight: 50,
-    borderWidth: 2,
-    borderRadius: Radius.field,
-    paddingHorizontal: 14,
-    fontSize: 17,
+    fontSize: look === 'android' ? 16 : 17,
     ...(Platform.OS === 'web' && { outlineStyle: 'none' as never }),
   },
   chipRow: { gap: Spacing.two },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {
-    minHeight: 44,
+    minHeight: { ios: 40, android: 32, web: 44 }[look],
     minWidth: 52,
-    paddingHorizontal: 14,
-    borderRadius: Radius.full,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    borderRadius: Radius.chip,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

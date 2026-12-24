@@ -1,10 +1,10 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { FigureFont, type ThemeColor } from '@/constants/theme';
+import { FigureFont, look, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'strong' | 'title' | 'subtitle' | 'figure' | 'small' | 'smallBold';
+  type?: 'default' | 'strong' | 'title' | 'subtitle' | 'section' | 'figure' | 'small' | 'smallBold' | 'caption';
   themeColor?: ThemeColor;
 };
 
@@ -13,15 +13,42 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
   return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
 }
 
-// Apple's body text is 17/22; Material's is 16/24.
-const body = Platform.OS === 'ios' ? { fontSize: 17, lineHeight: 22 } : { fontSize: 16, lineHeight: 24 };
+const bold = { fontWeight: 600 } as const;
+const medium = { fontWeight: 500 } as const;
 
-const styles = StyleSheet.create({
-  default: body,
-  strong: { ...body, fontWeight: 600 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: 700, letterSpacing: -0.4 },
-  subtitle: { fontSize: 20, lineHeight: 25, fontWeight: 600, letterSpacing: -0.2 },
-  figure: { fontFamily: FigureFont, fontSize: 28, lineHeight: 34, fontWeight: 700, letterSpacing: -0.4 },
-  small: { fontSize: 14, lineHeight: 20 },
-  smallBold: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
-});
+/** Apple's text styles, Material's type scale, and our own mix of the two for browsers. */
+const styles = {
+  ios: StyleSheet.create({
+    default: { fontSize: 17, lineHeight: 22 },
+    strong: { fontSize: 17, lineHeight: 22, ...bold },
+    title: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+    subtitle: { fontSize: 20, lineHeight: 25, ...bold },
+    section: { fontSize: 17, lineHeight: 22, ...bold },
+    figure: { fontFamily: FigureFont, fontSize: 28, lineHeight: 34, fontWeight: 700 },
+    small: { fontSize: 15, lineHeight: 20 },
+    smallBold: { fontSize: 15, lineHeight: 20, ...bold },
+    caption: { fontSize: 12, lineHeight: 16 },
+  }),
+  android: StyleSheet.create({
+    default: { fontSize: 16, lineHeight: 24 },
+    strong: { fontSize: 16, lineHeight: 24, ...medium },
+    title: { fontSize: 28, lineHeight: 36 },
+    subtitle: { fontSize: 22, lineHeight: 28 },
+    section: { fontSize: 14, lineHeight: 20, ...medium },
+    figure: { fontSize: 32, lineHeight: 40 },
+    small: { fontSize: 14, lineHeight: 20 },
+    smallBold: { fontSize: 14, lineHeight: 20, ...medium },
+    caption: { fontSize: 12, lineHeight: 16 },
+  }),
+  web: StyleSheet.create({
+    default: { fontSize: 16, lineHeight: 24 },
+    strong: { fontSize: 16, lineHeight: 24, ...bold },
+    title: { fontSize: 28, lineHeight: 34, fontWeight: 700, letterSpacing: -0.4 },
+    subtitle: { fontSize: 20, lineHeight: 25, ...bold, letterSpacing: -0.2 },
+    section: { fontSize: 20, lineHeight: 25, ...bold, letterSpacing: -0.2 },
+    figure: { fontFamily: FigureFont, fontSize: 28, lineHeight: 34, fontWeight: 700, letterSpacing: -0.4 },
+    small: { fontSize: 14, lineHeight: 20 },
+    smallBold: { fontSize: 14, lineHeight: 20, ...bold },
+    caption: { fontSize: 12, lineHeight: 16 },
+  }),
+}[look];

@@ -13,6 +13,18 @@ export function isDate(text: string): boolean {
   return year >= 1970 && d.getMonth() === month - 1 && d.getDate() === day;
 }
 
+/** Today's date somewhere else, such as in a household's own time zone. */
+export function todayIn(timezone: string, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(now);
+  const part = (type: string) => parts.find((p) => p.type === type)!.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+// In UTC, where every day has 24 hours.
+const dayNumber = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+export const daysBetween = (from: string, to: string) => dayNumber(to) - dayNumber(from);
+export const addDays = (date: string, days: number) => new Date((dayNumber(date) + days) * 86_400_000).toISOString().slice(0, 10);
+
 /** The first of the month that is `months` after the one `date` is in. */
 export function addMonths(date: string, months: number): string {
   const [year, month] = date.split('-').map(Number);
@@ -39,4 +51,9 @@ export function showDate(date: string, withYear = true): string {
     month: 'short',
     ...(withYear && { year: 'numeric' }),
   });
+}
+
+/** "12 Jan – 19 Jan 2027". */
+export function showDates(from: string, to: string): string {
+  return from === to ? showDate(to) : `${showDate(from, from.slice(0, 4) !== to.slice(0, 4))} – ${showDate(to)}`;
 }
