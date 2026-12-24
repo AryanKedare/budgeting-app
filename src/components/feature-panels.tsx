@@ -1,28 +1,30 @@
 import type { PropsWithChildren } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { Art, type ArtName } from '@/components/household-art';
 import { Icon, type IconName } from '@/components/icon';
 import { SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
 import { IconTile } from '@/components/ui';
-import { Glow, PeopleColors, textOn } from '@/constants/palette';
+import { PeopleColors, textOn, Vivid } from '@/constants/palette';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
 
-type PanelProps = PropsWithChildren<{ tone: keyof typeof Glow; title: string; text: string; wide?: boolean }>;
+type PanelProps = PropsWithChildren<{ tone: keyof typeof Vivid; title: string; text: string; wide?: boolean; art?: ArtName }>;
 
 /** One thing the app does: said in words, and shown in a small picture of it that screen readers skip. */
-function Panel({ tone, title, text, wide, children }: PanelProps) {
+function Panel({ tone, title, text, wide, art, children }: PanelProps) {
   const beside = useSidebar(); // the same width that makes room for a sidebar makes room for pairs
   return (
-    <View style={[styles.panel, beside && styles.beside, beside && wide && styles.wide, { backgroundColor: Glow[tone] }]}>
-      <View style={styles.words}>
-        <ThemedText role="heading" aria-level={2} style={styles.title}>
-          {title}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.text}>
-          {text}
-        </ThemedText>
+    <View style={[styles.panel, beside && styles.beside, beside && wide && styles.wide, { backgroundColor: Vivid[tone] }]}>
+      <View style={styles.top}>
+        <View style={styles.words}>
+          <ThemedText role="heading" aria-level={3} style={styles.title}>
+            {title}
+          </ThemedText>
+          <ThemedText style={styles.text}>{text}</ThemedText>
+        </View>
+        {art ? <Art name={art} size={72} /> : null}
       </View>
       <View aria-hidden style={styles.picture}>
         {children}
@@ -61,6 +63,7 @@ function Groceries() {
   return (
     <Panel
       wide
+      art="loaf"
       tone="mint"
       title="One list, and everybody adds to it"
       text="Write down what has run out. Phones with notifications on hear about it straight away, or at a time you choose.">
@@ -99,7 +102,7 @@ const rice = [
 function Prices() {
   const theme = useTheme();
   return (
-    <Panel tone="sun" title="Know which shop is cheaper" text="Keep what each shop charges and compare it by the kilo.">
+    <Panel tone="sun" art="milk" title="Know which shop is cheaper" text="Keep what each shop charges and compare it by the kilo.">
       <Paper>
         <ThemedText type="strong">Basmati rice, 1 kg</ThemedText>
         {rice.map(({ shop, price, width, cheapest }) => (
@@ -182,7 +185,7 @@ function Budget() {
 
 function Bills() {
   return (
-    <Panel wide tone="peach" title="Add the rent once" text="It comes back every month with the form filled in. You only confirm what was paid.">
+    <Panel wide tone="coral" art="bulb" title="Add the rent once" text="It comes back every month with the form filled in. You only confirm what was paid.">
       <Paper>
         <Line icon="wifi" title="Wi-Fi" note="Due today" value="€34.99" />
         <Line icon="electricity" title="Electricity" note="Due in 3 days" value="Varies" />
@@ -195,7 +198,7 @@ function Bills() {
 function Trip() {
   const theme = useTheme();
   return (
-    <Panel tone="sky" title="A separate space for trips" text="Split it with whoever comes along. It closes after the last day.">
+    <Panel tone="stage" art="suitcase" title="A separate space for trips" text="Split it with whoever comes along. It closes after the last day.">
       <Paper>
         <Line icon="travel" title="Lisbon" note="5 days left" />
         <View style={[styles.stub, { borderColor: theme.outline }]}>
@@ -239,10 +242,11 @@ export function FeaturePanels() {
 const styles = StyleSheet.create({
   column: { gap: 20 },
   row: { flexDirection: 'row', gap: 20 },
-  panel: { borderRadius: 24, padding: 28, gap: 28 },
+  panel: { borderRadius: 32, padding: 28, gap: 28 },
   beside: { flexGrow: 2, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   wide: { flexGrow: 3 },
-  words: { gap: 8, maxWidth: 460 },
+  top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  words: { gap: 8, maxWidth: 460, flexShrink: 1 },
   title: { fontSize: 26, lineHeight: 31, fontWeight: 700, letterSpacing: -0.6 },
   text: { fontSize: 16, lineHeight: 24 },
   picture: { marginTop: 'auto' },

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { contrast, ExtraPersonColor, Glow, heroEnd, Palettes, PeopleColors, textOn } from '../src/constants/palette.ts';
+import { contrast, ExtraPersonColor, Glow, heroEnd, Palettes, PeopleColors, textOn, Vivid } from '../src/constants/palette.ts';
 
 const pairs = [
   ['text', 'background'],
@@ -48,6 +48,7 @@ test('text is readable on every part of the website\'s background and of the bol
   for (const glow of Object.values(Glow)) {
     for (const text of ['text', 'textSecondary', 'accent', 'danger'] as const) assert.ok(contrast(colors[text], glow) >= 4.5, `${text} on ${glow}`);
   }
+  for (const panel of Object.values(Vivid)) assert.ok(contrast(colors.text, panel) >= 4.5, panel);
   for (const text of [colors.onHero, colors.onHeroQuiet]) assert.ok(contrast(text, heroEnd) >= 4.5, text);
 });
 

@@ -104,7 +104,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   `src/constants/palette.ts`). A dark set of colours exists but is not used.
 - **The welcome page shows instead of tells:** visitors split an example receipt themselves, with the app's own sums, and
   each feature has a small picture made of the app's own parts. People and shops on it are made up; no reviews or numbers
-  of users.
+  of users. The drawings are our own (`household-art.tsx`), and the big figures are facts about the app, not results.
 - **Colour:** one accent. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
   `src/constants/palette.ts`, one set per platform; `tests/palette.test.ts` checks that text on them is readable.

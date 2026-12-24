@@ -7,8 +7,9 @@
   outline-offset: -4px;
   border-radius: 16px; /* the card's own corners, which would cut the ring off */
 }
-/* The page itself, after "Skip to the page". Text fields show it with their own border. */
-#main:focus-visible {
+/* The page itself, after "Skip to the page", and parts that were jumped to. Text fields show it with their own border. */
+#main:focus-visible,
+[data-part]:focus-visible {
   outline: none;
 }
 
@@ -29,6 +30,30 @@
 }
 
 /* The example receipt on the welcome page: a torn edge below, and it comes out of the slot once. */
+[data-part] {
+  scroll-margin-top: 76px; /* the bar above */
+}
+/* Coloured sheets under the receipt. They fan out as the page scrolls, where the browser can do that. */
+[data-sheet='back'] {
+  transform: rotate(-2.5deg);
+}
+[data-sheet='middle'] {
+  transform: rotate(1.5deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-sheet='front'] {
+      animation: straighten linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 45%;
+    }
+  }
+}
+@keyframes straighten {
+  from {
+    transform: rotate(-6deg) scale(0.94);
+  }
+}
 [data-receipt='printed'] {
   filter: drop-shadow(0 18px 28px rgb(11 74 98 / 0.18));
 }
