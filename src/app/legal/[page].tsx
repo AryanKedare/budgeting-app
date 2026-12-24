@@ -22,7 +22,7 @@ export default function Legal() {
     );
   }
   return (
-    <Screen centered>
+    <Screen>
       <Stack.Screen options={{ title: page.title }} />
       {businessKnown ? null : (
         <ErrorText>This page is a draft: the details of the business behind Household still have to be filled in.</ErrorText>
@@ -46,4 +46,4 @@ export default function Legal() {
   );
 }
 
-const styles = StyleSheet.create({ home: { alignSelf: 'center', padding: 12 } });
+const styles = StyleSheet.create({ home: { alignSelf: 'flex-start', paddingVertical: 12 } });

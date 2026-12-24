@@ -15,6 +15,8 @@ const pairs = [
   ['onAccent', 'accent'],
   ['onSoft', 'soft'],
   ['onFloating', 'floating'],
+  ['onHero', 'hero'],
+  ['onHeroQuiet', 'hero'],
   ['danger', 'background'],
   ['danger', 'card'],
   ['danger', 'dangerSoft'],

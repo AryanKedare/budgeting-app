@@ -10,7 +10,7 @@ import { NoHousehold } from '@/components/no-household';
 import { QuantityField } from '@/components/quantity-field';
 import { StorePicker } from '@/components/store-picker';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
+import { Actions, Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, Field, Loading, Row, rowPadding, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
@@ -317,16 +317,18 @@ function EditItem({ product, reload, onRemoved }: Reload & { product: Product; o
     return (
       <>
         <ErrorText>{removing.error}</ErrorText>
-        <Button
-          kind="secondary"
-          label="Edit item"
-          onPress={() => {
-            setName(product.name);
-            setUnit(product.unit);
-          }}
-          disabled={removing.busy}
-        />
-        <Button kind="danger" label="Remove item" onPress={remove} busy={removing.busy} />
+        <Actions>
+          <Button
+            kind="secondary"
+            label="Edit item"
+            onPress={() => {
+              setName(product.name);
+              setUnit(product.unit);
+            }}
+            disabled={removing.busy}
+          />
+          <Button kind="danger" label="Remove item" onPress={remove} busy={removing.busy} />
+        </Actions>
       </>
     );
   }
@@ -347,5 +349,5 @@ function EditItem({ product, reload, onRemoved }: Reload & { product: Product; o
 
 const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  underRow: { flexDirection: 'row', paddingHorizontal: Spacing.three, paddingBottom: 12 },
+  underRow: { flexDirection: 'row', paddingHorizontal: rowPadding, paddingBottom: 12 },
 });

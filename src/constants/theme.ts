@@ -10,8 +10,8 @@ export const look: keyof typeof Palettes = Platform.OS === 'ios' || Platform.OS 
 export type ThemeColor = keyof typeof Palettes.web.light;
 export type Theme = Record<ThemeColor, string>;
 
-/** The large figures use the platform's rounded face where it has one; everything else is the system font. */
-export const FigureFont = Platform.select({ ios: 'ui-rounded', web: 'var(--font-rounded)' });
+/** The large figures use Apple's rounded face on iPhone; everything else is the system font. */
+export const FigureFont = Platform.select({ ios: 'ui-rounded' });
 
 export const Spacing = {
   half: 2,
@@ -23,14 +23,16 @@ export const Spacing = {
   six: 64,
 } as const;
 
-/** Corners. Apple nests round shapes in rounder ones; Material has a fixed scale. */
+/** Corners. Apple nests round shapes in rounder ones; Material has a fixed scale; browsers get small, even ones. */
 export const Radius = {
-  ios: { field: 12, card: 26, inner: 0, tile: 10, chip: 999, floating: 999, picture: 10, full: 999 },
-  android: { field: 4, card: 20, inner: 4, tile: 999, chip: 8, floating: 16, picture: 12, full: 999 },
-  web: { field: 14, card: 22, inner: 0, tile: 12, chip: 999, floating: 18, picture: 12, full: 999 },
+  ios: { field: 12, card: 26, inner: 0, tile: 10, chip: 999, floating: 999, picture: 10, button: 999, full: 999 },
+  android: { field: 4, card: 20, inner: 4, tile: 999, chip: 8, floating: 16, picture: 12, button: 999, full: 999 },
+  web: { field: 10, card: 16, inner: 0, tile: 10, chip: 10, floating: 16, picture: 10, button: 10, full: 999 },
 }[look];
 
 /** From this width up, there is room for a sidebar on the web, or two columns on a tablet. */
 export const WideLayoutWidth = 900;
-export const SidebarWidth = 264;
-export const MaxContentWidth = 1040;
+export const SidebarWidth = 256;
+export const MaxContentWidth = 1200;
+/** Forms and single lists: wider lines are harder to follow. */
+export const NarrowWidth = 680;

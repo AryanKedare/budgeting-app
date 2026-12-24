@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { BillsCard } from '@/components/bills-card';
 import { confirm } from '@/components/confirm';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { Actions, Button, Card, ErrorText, Line, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { addMonths, showDate } from '@/lib/dates';
@@ -59,13 +59,15 @@ export default function OwnExpenseScreen() {
       </Card>
       <BillsCard shelf="personal" owner={me} expense={expense.id} links={links} canEdit reload={reload} />
       <ErrorText>{deleting.error}</ErrorText>
-      <Button
-        kind="secondary"
-        label="Edit expense"
-        onPress={() => router.push(`/money/expense/${expense.id}/edit`)}
-        disabled={deleting.busy}
-      />
-      <Button kind="danger" label="Delete expense" onPress={remove} busy={deleting.busy} />
+      <Actions>
+        <Button
+          kind="secondary"
+          label="Edit expense"
+          onPress={() => router.push(`/money/expense/${expense.id}/edit`)}
+          disabled={deleting.busy}
+        />
+        <Button kind="danger" label="Delete expense" onPress={remove} busy={deleting.busy} />
+      </Actions>
     </Screen>
   );
 }

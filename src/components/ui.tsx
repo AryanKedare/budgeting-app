@@ -1,5 +1,5 @@
 import { Link, Stack, type Href } from 'expo-router';
-import { Children, Fragment, isValidElement, useId, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Children, createContext, Fragment, isValidElement, use, useId, useState, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -16,7 +16,7 @@ import {
 import { Icon, sfSymbol, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Palettes } from '@/constants/palette';
-import { look, MaxContentWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
+import { look, MaxContentWidth, NarrowWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar, useWide } from '@/hooks/use-wide';
 
@@ -28,6 +28,9 @@ const feedback = (state: PressableStateCallbackType) =>
 export function useRipple(on: ThemeColor = 'text') {
   return { color: `${useTheme()[on]}1F`, foreground: true };
 }
+
+/** Pages in the middle of a window, such as signing in, keep buttons as wide as their form. */
+const Centered = createContext(false);
 
 export type ScreenAction = { label: string; icon: IconName; onPress: () => void };
 
@@ -43,6 +46,7 @@ type ScreenProps = PropsWithChildren<{
 export function Screen({ children, onRefresh, narrow = true, centered, action }: ScreenProps) {
   const theme = useTheme();
   const left = useSidebar() && !centered;
+  const width = narrow && (centered ? styles.form : styles.narrow);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -53,18 +57,27 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
     <>
       {/* First, so that native headers and tab bars can react to its scrolling. */}
       <ScrollView
+        {...onPage}
         style={{ backgroundColor: theme.background }}
-        contentContainerStyle={[styles.screen, left && styles.left]}
+        contentContainerStyle={[styles.screen, left && styles.besideSidebar]}
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} /> : undefined}>
-        <View style={[styles.content, narrow && styles.narrow, action && styles.aboveAction]}>{children}</View>
+        <Centered value={Boolean(centered)}>
+          {/* Two boxes, so that a narrow page starts at the same edge as its heading and as wide pages. */}
+          <View style={[styles.page, !left && width]}>
+            <View style={[styles.content, left && width, action && !left && styles.aboveAction]}>{children}</View>
+          </View>
+        </Centered>
       </ScrollView>
       {action ? <MainAction {...action} /> : null}
     </>
   );
 }
+
+/** Marks what scrolls; see global.css. */
+const onPage = Platform.OS === 'web' && { dataSet: { page: 'content' } };
 
 /** In the header on iPhone and big screens; a floating button on Android and phone browsers. */
 function MainAction({ label, icon, onPress }: ScreenAction) {
@@ -89,11 +102,7 @@ function MainAction({ label, icon, onPress }: ScreenAction) {
     return (
       <Stack.Screen
         options={{
-          headerRight: () => (
-            <View style={styles.headerButton}>
-              <Button small label={label} icon={icon} onPress={onPress} />
-            </View>
-          ),
+          headerRight: () => <Button small label={label} icon={icon} onPress={onPress} />,
         }}
       />
     );
@@ -138,7 +147,7 @@ export function Card({ title, list, children }: CardProps) {
       {list ? (
         <List>{children}</List>
       ) : (
-        <View style={[styles.card, { backgroundColor: theme.card }]}>{children}</View>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>{children}</View>
       )}
     </View>
   );
@@ -166,7 +175,7 @@ function List({ children }: PropsWithChildren) {
     );
   }
   return (
-    <View {...insideRing} style={[styles.list, { backgroundColor: theme.card }]}>
+    <View {...insideRing} style={[styles.list, { backgroundColor: theme.card, borderColor: theme.border }]}>
       {items.map((child, i) => (
         <Fragment key={i}>
           {i > 0 ? (
@@ -207,34 +216,34 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
   const ripple = useRipple();
   const [pressed, setPressed] = useState(false);
   const touch = { android_ripple: ripple, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
-  const style = [styles.row, pressed && look !== 'android' && { backgroundColor: theme.field }];
+  const [hovered, setHovered] = useState(false);
+  const hover = { onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false) };
+  const style = [styles.row, (pressed || hovered) && look !== 'android' && { backgroundColor: theme.field }];
   const content = (
     <>
       {leading}
       <View style={styles.rowText}>
-        <View style={styles.rowLine}>
-          <ThemedText type={look === 'web' ? 'strong' : 'default'} style={styles.shrink}>
-            {title}
+        <ThemedText type={look === 'web' ? 'strong' : 'default'}>{title}</ThemedText>
+        {subtitle ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {subtitle}
           </ThemedText>
+        ) : null}
+      </View>
+      {value || note ? (
+        <View style={styles.rowValue}>
           {value ? (
             <ThemedText type="strong" style={styles.figures}>
               {value}
             </ThemedText>
           ) : null}
-        </View>
-        {subtitle || note ? (
-          <View style={[styles.rowLine, styles.wrap]}>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.shrink}>
-              {subtitle}
+          {note ? (
+            <ThemedText type="small" themeColor="textSecondary" style={[styles.figures, styles.toTheRight]}>
+              {note}
             </ThemedText>
-            {note ? (
-              <ThemedText type="small" themeColor="textSecondary" style={styles.figures}>
-                {note}
-              </ThemedText>
-            ) : null}
-          </View>
-        ) : null}
-      </View>
+          ) : null}
+        </View>
+      ) : null}
       {href && (look === 'ios' || roomy) ? <Icon name="chevron" size={16} color={theme.textSecondary} /> : null}
     </>
   );
@@ -242,7 +251,7 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
   if (href) {
     return (
       <Link href={href} withAnchor={elsewhere} asChild>
-        <Pressable role="link" accessibilityLabel={spoken} style={StyleSheet.flatten(style)} {...touch}>
+        <Pressable role="link" accessibilityLabel={spoken} style={StyleSheet.flatten(style)} {...touch} {...hover}>
           {content}
         </Pressable>
       </Link>
@@ -255,7 +264,8 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
         accessibilityLabel={spoken}
         onPress={onPress}
         style={style}
-        {...touch}>
+        {...touch}
+        {...hover}>
         {content}
       </Pressable>
     );
@@ -317,10 +327,14 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const inactive = Boolean(busy || disabled);
+  const sidebar = useSidebar();
+  // Next to a mouse, a button is as wide as its words. Under a thumb it fills the width.
+  const compact = use(Centered) ? false : sidebar;
+  const isQuiet = look === 'web' && (kind === 'secondary' || kind === 'danger');
   const [background, on] = (
     {
       primary: [theme.accent, 'onAccent'],
-      secondary: [theme.soft, 'onSoft'],
+      secondary: [theme.soft, look === 'web' ? 'text' : 'onSoft'],
       danger: [theme.dangerSoft, 'danger'],
       plain: ['transparent', 'accent'],
     } as const
@@ -339,8 +353,12 @@ export function Button({
       style={(state) => [
         styles.button,
         small && styles.buttonSmall,
+        compact && styles.fit,
+        small && sidebar && styles.buttonCompact,
+        kind === 'plain' && compact && !small && styles.flush,
         look === 'android' && state.pressed && styles.buttonPressed,
-        { backgroundColor: background, opacity: inactive ? 0.45 : feedback(state) },
+        { backgroundColor: isQuiet ? theme.card : background, opacity: inactive ? 0.45 : feedback(state) },
+        look === 'web' && { borderWidth: 1, borderColor: isQuiet ? theme.outline : 'transparent' },
       ]}>
       {busy ? (
         <ActivityIndicator color={color} />
@@ -382,6 +400,8 @@ export function FieldBox({ label, focused, locked, error, children }: FieldBoxPr
       <View
         style={[
           styles.box,
+          // Thicker while you type in it, drawn outside so that nothing moves.
+          look === 'web' && (focused || error) && { boxShadow: `0 0 0 1px ${error ? theme.danger : theme.accent}` },
           {
             backgroundColor: locked ? 'transparent' : theme.field,
             borderColor: error ? theme.danger : locked ? theme.border : focused ? theme.accent : look === 'web' ? theme.outline : theme.field,
@@ -466,7 +486,8 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel, disab
   const mark = selected ? 'check' : icon;
   const ripple = useRipple();
   // Material outlines the choices that are not taken; the others fill them.
-  const outlined = look === 'android' && !selected;
+  const isOutlined = look === 'android' && !selected;
+  const sidebar = useSidebar();
   return (
     <Pressable
       role="button"
@@ -479,9 +500,10 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel, disab
       hitSlop={chipSlop}
       style={(state) => [
         styles.chip,
+        look === 'web' && sidebar && styles.chipCompact,
         {
-          backgroundColor: selected ? theme.soft : outlined ? 'transparent' : plain ? theme.card : theme.field,
-          borderColor: outlined ? theme.outline : 'transparent',
+          backgroundColor: selected ? theme.soft : isOutlined ? 'transparent' : plain ? theme.card : theme.field,
+          borderColor: isOutlined ? theme.outline : look !== 'web' ? 'transparent' : selected ? theme.onSoft : theme.border,
           opacity: disabled ? 0.45 : feedback(state),
         },
       ]}>
@@ -491,6 +513,11 @@ export function Chip({ label, selected, onPress, icon, accessibilityLabel, disab
       </ThemedText>
     </Pressable>
   );
+}
+
+/** Buttons that belong together: beside each other on big screens, stacked on a phone. */
+export function Actions({ children }: PropsWithChildren) {
+  return <View style={useSidebar() ? styles.actions : styles.stacked}>{children}</View>;
 }
 
 /** A labelled row of chips. */
@@ -558,19 +585,26 @@ const chipSlop = { ios: { top: 2, bottom: 2 }, android: { top: 8, bottom: 8, lef
 
 /** Room inside a FieldBox. */
 export const fieldContent = StyleSheet.create({
-  room: look === 'android' ? { minHeight: 56, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 } : { minHeight: 46, paddingHorizontal: 14 },
+  room: look === 'android' ? { minHeight: 56, paddingHorizontal: 16, paddingTop: 24, paddingBottom: 8 } : { minHeight: look === 'web' ? 42 : 46, paddingHorizontal: 14 },
 }).room;
 
 /** Apple's list icons are a little smaller. */
-const tileSize = look === 'ios' ? 36 : 40;
+const tileSize = look === 'android' ? 40 : 36;
+/** Where the words in a row start, for lining something up with them. */
+/** How far the words in a row are from its edge. */
+export const rowPadding = look === 'web' ? 20 : Spacing.three;
+export const rowTextStart = rowPadding + tileSize + 12;
+/** Browsers draw a thin line around cards; phones tell them apart by colour alone. */
+const outlined = look === 'web' ? 1 : 0;
 
 const styles = StyleSheet.create({
   screen: { flexGrow: 1, padding: Spacing.three, alignItems: 'center' },
-  left: { alignItems: 'flex-start' },
-  content: { width: '100%', maxWidth: MaxContentWidth, gap: Spacing.four, paddingBottom: Spacing.five },
-  narrow: { maxWidth: 520 },
+  besideSidebar: { paddingHorizontal: Spacing.five, paddingTop: Spacing.two },
+  page: { width: '100%', maxWidth: MaxContentWidth },
+  content: { width: '100%', gap: Spacing.four, paddingBottom: Spacing.five },
+  narrow: { maxWidth: NarrowWidth },
+  form: { maxWidth: 480 },
   aboveAction: { paddingBottom: 96 },
-  headerButton: { paddingHorizontal: Spacing.three },
   floating: {
     position: 'absolute',
     right: Spacing.three,
@@ -586,36 +620,35 @@ const styles = StyleSheet.create({
     boxShadow: '0 4px 14px rgba(11, 16, 19, 0.28)',
   },
   section: { gap: 10 },
-  sectionTitle: { paddingHorizontal: look === 'web' ? Spacing.one : Spacing.three },
-  card: { borderRadius: Radius.card, padding: Spacing.three, gap: Spacing.three },
-  list: { borderRadius: Radius.card, overflow: 'hidden', paddingVertical: look === 'web' ? Spacing.one : 0 },
-  separator: { height: StyleSheet.hairlineWidth, marginLeft: Spacing.three, marginRight: Spacing.three },
-  inset: { marginLeft: Spacing.three + 36 + 12 },
+  sectionTitle: { paddingHorizontal: look === 'web' ? 0 : Spacing.three },
+  card: { borderRadius: Radius.card, borderWidth: outlined, padding: look === 'web' ? 20 : Spacing.three, gap: Spacing.three },
+  list: { borderRadius: Radius.card, borderWidth: outlined, overflow: 'hidden' },
+  separator: { height: look === 'web' ? 1 : StyleSheet.hairlineWidth, marginLeft: look === 'web' ? 0 : Spacing.three, marginRight: look === 'web' ? 0 : Spacing.three },
+  inset: { marginLeft: rowTextStart },
   segments: { gap: 2 },
   segment: { borderRadius: Radius.inner, overflow: 'hidden' },
   firstSegment: { borderTopLeftRadius: Radius.card, borderTopRightRadius: Radius.card },
   lastSegment: { borderBottomLeftRadius: Radius.card, borderBottomRightRadius: Radius.card },
   row: {
     minHeight: 60,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: rowPadding,
     paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  rowText: { flex: 1 },
-  rowLine: { flexDirection: 'row', justifyContent: 'space-between', columnGap: 12 },
-  wrap: { flexWrap: 'wrap' },
-  shrink: { flexShrink: 1 },
+  rowText: { flex: 1, minWidth: 0 },
+  rowValue: { alignItems: 'flex-end', maxWidth: '50%' },
+  toTheRight: { textAlign: 'right' },
   center: { textAlign: 'center' },
   figures: { fontVariant: ['tabular-nums'] },
   tile: { minWidth: tileSize, minHeight: tileSize, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
   button: {
-    minHeight: 50,
+    minHeight: look === 'web' ? 44 : 50, // on the web as high as a field, so they line up side by side
     paddingHorizontal: 20,
     paddingVertical: Spacing.two,
-    borderRadius: Radius.full,
+    borderRadius: Radius.button,
     overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
@@ -625,14 +658,21 @@ const styles = StyleSheet.create({
   // Material's buttons get squarer under a finger.
   buttonPressed: { borderRadius: 16 },
   buttonLabel: { flexShrink: 1, textAlign: 'center' },
+  buttonCompact: { minHeight: 38, paddingHorizontal: 14 },
+  // Only browsers know this width, and only they use it.
+  fit: { width: 'fit-content' as never },
+  // Its words line up with the rest, not its invisible edge.
+  flush: { paddingHorizontal: 0 },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  stacked: { gap: 12 },
   buttonSmall: { minHeight: look === 'android' ? 40 : 44, paddingHorizontal: Spacing.three },
   field: { gap: 6 },
-  box: { borderWidth: 2, borderRadius: Radius.field },
+  box: { borderWidth: look === 'web' ? 1 : 2, borderRadius: Radius.field },
   materialBox: { borderTopLeftRadius: Radius.field, borderTopRightRadius: Radius.field, overflow: 'hidden' },
   materialLabel: { position: 'absolute', top: 8, left: 16, right: 16, zIndex: 1, pointerEvents: 'none' },
   indicator: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   input: {
-    fontSize: look === 'android' ? 16 : 17,
+    fontSize: look === 'ios' ? 17 : 16,
     ...(Platform.OS === 'web' && { outlineStyle: 'none' as never }),
   },
   chipRow: { gap: Spacing.two },
@@ -649,11 +689,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
   },
+  chipCompact: { minHeight: 36 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: Spacing.three },
   lineLabel: { flexShrink: 1 },
   stack: { gap: Spacing.four },
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.four },
-  mainColumn: { flex: 3, gap: Spacing.four },
-  sideColumn: { flex: 2, gap: Spacing.four },
+  // Basis 0 and no minimum, so that long words cannot push the columns off the grid.
+  mainColumn: { flex: 5, minWidth: 0, gap: Spacing.four },
+  sideColumn: { flex: 3, minWidth: 0, gap: Spacing.four },
   badge: { borderRadius: Radius.full, paddingHorizontal: 10, paddingVertical: 3 },
 });

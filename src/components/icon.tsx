@@ -23,6 +23,7 @@ const symbols = {
   notifications: symbol('bell', 'notifications'),
   photo: symbol('photo', 'image'),
   profile: symbol('person.crop.circle', 'account_circle'),
+  signOut: symbol('rectangle.portrait.and.arrow.right', 'logout'),
   settle: symbol('arrow.left.arrow.right', 'swap_horiz'),
   store: symbol('storefront', 'storefront'),
 

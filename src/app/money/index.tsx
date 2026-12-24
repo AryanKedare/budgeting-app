@@ -2,19 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Icon, isIcon } from '@/components/icon';
+import { EntryRow } from '@/components/entry-row';
+import { Icon } from '@/components/icon';
 import { BudgetMeter, CategoryBars, MonthColumns, SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Line, Loading, Row, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, Card, Chip, Columns, Empty, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { look, Radius, Spacing } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
 import { useTheme } from '@/hooks/use-theme';
-import { useWide } from '@/hooks/use-wide';
-import { addMonths, isDate, localDate, showDate, showMonth } from '@/lib/dates';
+import { useSidebar, useWide } from '@/hooks/use-wide';
+import { addMonths, isDate, localDate, showMonth } from '@/lib/dates';
 import { compare, formatMoney, type Decimal } from '@/lib/money';
 import { getMonth } from '@/lib/personal';
 import { currenciesOf, lastMonths, reportFor, type Entry } from '@/lib/report';
-import { useSession } from '@/lib/session';
 
 /** How many expenses a phone shows before asking for the rest. */
 const firstFew = 8;
@@ -107,24 +107,31 @@ export default function YourMoney() {
     </Card>
   ) : null;
   // A new list for each month and currency, so "show all" starts again.
-  const entries = <Entries key={`${month}${currency}`} entries={report.entries} month={month} currency={currency} all={wide} />;
+  const entries = <Entries key={`${month}${currency}`} entries={report.entries} month={month} all={wide} />;
+
+  const pick = currencies.length > 1 ? (
+    <View role="group" aria-label="Currency" style={styles.chips}>
+      {currencies.map((c) => (
+        <Chip plain key={c} label={c} accessibilityLabel={`Show ${c}`} selected={c === currency} onPress={() => setChosen(c)} />
+      ))}
+    </View>
+  ) : null;
 
   return (
     <Screen narrow={!wide} action={action} onRefresh={reload}>
-      {heading}
-      <ErrorText>{error}</ErrorText>
-      {currencies.length > 1 ? (
-        <View style={styles.currencies}>
-          <View role="group" aria-label="Currency" style={styles.chips}>
-            {currencies.map((c) => (
-              <Chip plain key={c} label={c} accessibilityLabel={`Show ${c}`} selected={c === currency} onPress={() => setChosen(c)} />
-            ))}
-          </View>
+      <View style={styles.tools}>
+        <View style={wide && styles.toolRow}>
+          {heading}
+          {wide ? pick : null}
+        </View>
+        {wide ? null : pick}
+        {pick ? (
           <ThemedText type="small" themeColor="textSecondary">
             Each currency has its own report, because exchange rates would make the amounts inexact.
           </ThemedText>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
+      <ErrorText>{error}</ErrorText>
       {wide ? (
         <Columns
           main={
@@ -158,6 +165,7 @@ export default function YourMoney() {
 
 function MonthBar({ month, today, onChange }: { month: string; today: string; onChange: (month: string) => void }) {
   const theme = useTheme();
+  const sidebar = useSidebar();
   const arrow = (label: string, icon: 'earlier' | 'chevron', by: number, disabled = false) => (
     <Pressable
       role="button"
@@ -165,10 +173,21 @@ function MonthBar({ month, today, onChange }: { month: string; today: string; on
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => onChange(addMonths(month, by))}
-      style={[styles.arrow, { backgroundColor: theme.card, opacity: disabled ? 0.45 : 1 }]}>
+      style={[styles.arrow, { backgroundColor: theme.card, borderColor: theme.border, opacity: disabled ? 0.45 : 1 }]}>
       <Icon name={icon} color={theme.accent} />
     </Pressable>
   );
+  if (sidebar) {
+    return (
+      <View style={styles.monthTools}>
+        {arrow('Month before', 'earlier', -1)}
+        {arrow('Month after', 'chevron', 1, month >= today)}
+        <ThemedText type="subtitle" role="heading" aria-live="polite" style={styles.monthName}>
+          {showMonth(month)}
+        </ThemedText>
+      </View>
+    );
+  }
   return (
     <View style={styles.monthBar}>
       {arrow('Month before', 'earlier', -1)}
@@ -180,12 +199,10 @@ function MonthBar({ month, today, onChange }: { month: string; today: string; on
   );
 }
 
-type EntriesProps = { entries: Entry[]; month: string; currency: string; all: boolean };
+type EntriesProps = { entries: Entry[]; month: string; all: boolean };
 
-function Entries({ entries, month, currency, all }: EntriesProps) {
-  const { households } = useSession();
+function Entries({ entries, month, all }: EntriesProps) {
   const [opened, setOpened] = useState(false);
-  const show = (amount: Decimal) => formatMoney(amount, currency);
   if (entries.length === 0) {
     return (
       <Empty icon="money" title={`Nothing in ${showMonth(month)}`}>
@@ -197,23 +214,9 @@ function Entries({ entries, month, currency, all }: EntriesProps) {
   return (
     <>
       <Card title="Everything this month" list>
-        {shown.map((e) => {
-          // Somebody who has moved out keeps their own past, but can no longer open the household.
-          const isOpen = !e.household || households?.some((h) => h.id === e.household);
-          const paid = compare(e.paid, '0') > 0;
-          return (
-            <Row
-              key={e.id}
-              href={isOpen ? (e.household ? `/household/${e.household}/expense/${e.id}` : `/money/expense/${e.id}`) : undefined}
-              elsewhere={Boolean(e.household)}
-              leading={<IconTile name={isIcon(e.icon) ? e.icon : e.category_name ? 'other' : 'expenses'} />}
-              title={e.title}
-              subtitle={`${showDate(e.spent_on, false)} · ${e.household_name ?? 'only yours'}${e.files > 0 ? ' · bill attached' : ''}`}
-              value={show(e.share)}
-              note={e.household ? (paid ? `you paid ${show(e.paid)}` : 'your part') : (e.account_name ?? undefined)}
-            />
-          );
-        })}
+        {shown.map((e) => (
+          <EntryRow key={e.id} entry={e} />
+        ))}
       </Card>
       {shown.length < entries.length ? (
         <Button kind="secondary" label={`Show all ${entries.length}`} onPress={() => setOpened(true)} />
@@ -226,7 +229,10 @@ const styles = StyleSheet.create({
   // The arrows stay near the name of the month on big screens.
   monthBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, width: '100%', maxWidth: 488 },
   month: { flex: 1, textAlign: 'center' },
-  arrow: { minWidth: 44, minHeight: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  currencies: { gap: Spacing.two },
+  monthTools: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  monthName: { marginLeft: Spacing.two },
+  arrow: { minWidth: 44, minHeight: 44, borderRadius: Radius.button, borderWidth: look === 'web' ? 1 : 0, alignItems: 'center', justifyContent: 'center' },
+  tools: { gap: 12 },
+  toolRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.three },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, ErrorText, Field } from '@/components/ui';
+import { Button, Card, Chip, ChipRow, ErrorText, Field, rowPadding } from '@/components/ui';
 import { look, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
@@ -226,11 +226,12 @@ const styles = StyleSheet.create({
   fields: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   name: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'stretch', paddingRight: Spacing.three },
-  tick: { width: 58, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
+  // The circle starts where the words in other cards start, and all of the space around it can be touched.
+  tick: { paddingLeft: rowPadding, paddingRight: 14, minHeight: 60, justifyContent: 'center' },
   // A circle as in Apple's Reminders; Material's checkbox is square.
   box: { width: boxSize, height: boxSize, borderRadius: look === 'android' ? 2 : boxSize / 2, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   words: { flex: 1, justifyContent: 'center', paddingVertical: 10 },
   struck: { textDecorationLine: 'line-through' },
-  edit: { padding: Spacing.three, gap: 12 },
+  edit: { padding: rowPadding, gap: 12 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

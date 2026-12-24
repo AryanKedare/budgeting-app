@@ -9,7 +9,7 @@ import { Avatar } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
 import { TripCard } from '@/components/trip-card';
 import { TripDates } from '@/components/trip-dates';
-import { Badge, Button, Card, Columns, ErrorText, Field, IconTile, Loading, Row, Screen } from '@/components/ui';
+import { Actions, Badge, Button, Card, Columns, ErrorText, Field, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
@@ -62,7 +62,7 @@ export default function HouseholdSettings() {
   return (
     <Screen onRefresh={reload} narrow={!wide}>
       <View>
-        <ThemedText type="title">{household.name}</ThemedText>
+        <ThemedText type="subtitle">{household.name}</ThemedText>
         <ThemedText themeColor="textSecondary">
           {`${household.currency} · ${isAdmin ? 'You are an admin' : 'You are a member'}`}
         </ThemedText>
@@ -201,12 +201,14 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
             Anyone with this code can join until {new Date(invite.expiresAt).toLocaleDateString()}. Creating a new code
             cancels this one.
           </ThemedText>
-          <Button
-            label={Platform.OS !== 'web' ? 'Share code' : copied === code ? 'Copied' : 'Copy code'}
-            onPress={share}
-            disabled={busy}
-          />
-          <Button kind="secondary" label="Create a new code" onPress={create} busy={busy} />
+          <Actions>
+            <Button
+              label={Platform.OS !== 'web' ? 'Share code' : copied === code ? 'Copied' : 'Copy code'}
+              onPress={share}
+              disabled={busy}
+            />
+            <Button kind="secondary" label="Create a new code" onPress={create} busy={busy} />
+          </Actions>
         </>
       ) : (
         <>
@@ -287,10 +289,12 @@ function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
   return (
     <View style={styles.stack}>
       <ErrorText>{error}</ErrorText>
-      <Button kind="secondary" label={`Leave ${what}`} onPress={leave} disabled={busy} />
-      {household.role === 'admin' ? (
-        <Button kind="danger" label={`Delete ${what}`} onPress={remove} disabled={busy} />
-      ) : null}
+      <Actions>
+        <Button kind="secondary" label={`Leave ${what}`} onPress={leave} disabled={busy} />
+        {household.role === 'admin' ? (
+          <Button kind="danger" label={`Delete ${what}`} onPress={remove} disabled={busy} />
+        ) : null}
+      </Actions>
     </View>
   );
 }

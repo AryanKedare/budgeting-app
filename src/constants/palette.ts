@@ -23,6 +23,10 @@ const web = {
     /** The floating button. */
     floating: '#0B5C7A',
     onFloating: '#FFFFFF',
+    /** The one bold panel on Home, with where you stand. */
+    hero: '#0B4A62',
+    onHero: '#FFFFFF',
+    onHeroQuiet: '#BFE0EC',
     danger: '#B3261E',
     dangerSoft: '#FBE4E1',
     /** Balance bars. Blue and orange stay apart for colour-blind people; words always say which is which. */
@@ -46,6 +50,9 @@ const web = {
     onSoft: '#C5E9F6',
     floating: '#7CC8E4',
     onFloating: '#00303F',
+    hero: '#0F4256',
+    onHero: '#FFFFFF',
+    onHeroQuiet: '#B5DBE9',
     danger: '#FFB4AB',
     dangerSoft: '#4A1F1B',
     ahead: '#338CED',

@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 
 import { confirm } from '@/components/confirm';
 import { isIcon } from '@/components/icon';
-import { Button, ErrorText, Field, IconTile, Row } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Button, ErrorText, Field, IconTile, Row, rowPadding } from '@/components/ui';
+import { look, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 
 type RowProps = {
@@ -84,7 +84,8 @@ export function AddCategoryRow({ label, onAdd }: { label: string; onAdd: (name: 
 }
 
 const styles = StyleSheet.create({
-  edit: { padding: Spacing.three, gap: Spacing.three },
+  edit: { padding: rowPadding, gap: Spacing.three },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  add: { flexDirection: 'row' },
+  // The button has room of its own around its words, which here belongs to the row.
+  add: { flexDirection: 'row', paddingHorizontal: rowPadding - (look === 'web' ? 14 : Spacing.three), paddingVertical: look === 'web' ? 6 : 0 },
 });

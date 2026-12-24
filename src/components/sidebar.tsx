@@ -1,12 +1,16 @@
 import { Link, usePathname, type Href } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { SidebarWidth, Spacing } from '@/constants/theme';
+import { ErrorText } from '@/components/ui';
+import { Radius, SidebarWidth, Spacing } from '@/constants/theme';
+import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 import type { Household } from '@/lib/households';
 import { useSession } from '@/lib/session';
+import { signOut } from '@/lib/sign-out';
 import { isOver, sortSpaces } from '@/lib/trips';
 
 type Section = { href: Href; label: string; icon: IconName; isCurrent: (path: string) => boolean };
@@ -47,41 +51,61 @@ export function sectionsOf(household: Household): Section[] {
 export function Sidebar() {
   const theme = useTheme();
   const path = usePathname();
-  const { households } = useSession();
+  const { households, session } = useSession();
   const { homes, trips, past } = sortSpaces(households ?? []);
+  const { run, busy, error } = useAction();
   return (
-    <ScrollView
-      role="navigation"
-      aria-label="Main"
-      style={[styles.bar, { backgroundColor: theme.card }]}
-      contentContainerStyle={styles.content}>
-      <ThemedText type="subtitle" style={styles.heading}>
-        Household
-      </ThemedText>
-      <Item href="/" label="Home" icon="households" current={path === '/'} />
-      <Item href="/money" label="Your money" icon="money" current={path === '/money' || path.startsWith('/money/')} />
-      <Group title="Your households" />
-      {homes.map((h) => (
-        <Space key={h.id} household={h} path={path} />
-      ))}
-      <Item href="/household/new" label="New household" icon="add" current={path === '/household/new'} />
-      <Group title="Trips" />
-      {[...trips, ...past].map((h) => (
-        <Space key={h.id} household={h} path={path} />
-      ))}
-      <Item href="/household/new-trip" label="New trip" icon="add" current={path === '/household/new-trip'} />
-      <View style={[styles.line, { backgroundColor: theme.border }]} />
-      <Item href="/household/join" label="Join with a code" icon="join" current={path === '/household/join'} />
-      <Item href="/profile" label="Your profile" icon="profile" current={path === '/profile'} />
-    </ScrollView>
+    <View role="navigation" aria-label="Main" style={[styles.bar, { backgroundColor: theme.card, borderColor: theme.border }]}>
+      <View style={styles.brand}>
+        <View style={[styles.mark, { backgroundColor: theme.hero }]}>
+          <Icon name="home" size={18} color={theme.onHero} />
+        </View>
+        <ThemedText type="subtitle">Household</ThemedText>
+      </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+        <Item href="/" label="Home" icon="households" current={path === '/'} />
+        <Item href="/money" label="Your money" icon="money" current={path === '/money' || path.startsWith('/money/')} />
+        <Group title="Your households" href="/household/new" add="New household" />
+        {homes.map((h) => (
+          <Space key={h.id} household={h} path={path} />
+        ))}
+        <Group title="Trips" href="/household/new-trip" add="New trip" />
+        {[...trips, ...past].map((h) => (
+          <Space key={h.id} household={h} path={path} />
+        ))}
+        <View style={styles.space} />
+        <Item href="/household/join" label="Join with a code" icon="join" current={path === '/household/join'} />
+      </ScrollView>
+      <View style={[styles.foot, { borderColor: theme.border }]}>
+        <ThemedText type="caption" themeColor="textSecondary" numberOfLines={1} style={styles.email}>
+          {session?.user.email}
+        </ThemedText>
+        <Item href="/profile" label="Your profile" icon="profile" current={path === '/profile' || path === '/change-password'} />
+        <Pressable role="button" disabled={busy} onPress={() => run(() => signOut())} style={styles.link}>
+          <ItemContent label="Sign out" icon="signOut" />
+        </Pressable>
+        <ErrorText>{error}</ErrorText>
+      </View>
+    </View>
   );
 }
 
-const Group = ({ title }: { title: string }) => (
-  <ThemedText type="smallBold" themeColor="textSecondary" style={styles.group}>
-    {title}
-  </ThemedText>
-);
+/** The name of a part of the list, with a button to add to it. */
+function Group({ title, href, add }: { title: string; href: Href; add: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.group}>
+      <ThemedText type="caption" themeColor="textSecondary" style={styles.groupName}>
+        {title}
+      </ThemedText>
+      <Link href={href} dismissTo aria-label={add} style={styles.link}>
+        <View style={styles.add}>
+          <Icon name="add" size={18} color={theme.textSecondary} />
+        </View>
+      </Link>
+    </View>
+  );
+}
 
 /** A household or trip, open to show its parts while you are in it. */
 function Space({ household, path }: { household: Household; path: string }) {
@@ -101,29 +125,46 @@ function Space({ household, path }: { household: Household; path: string }) {
 
 type ItemProps = { href: Href; label: string; icon: IconName; current?: boolean; bold?: boolean; inside?: boolean };
 
-function Item({ href, label, icon, current, bold, inside }: ItemProps) {
-  const theme = useTheme();
-  const color = current ? theme.onSoft : theme.text;
+function Item({ href, ...item }: ItemProps) {
   return (
-    <Link href={href} dismissTo aria-current={current ? 'page' : undefined} style={styles.link}>
-      <View style={[styles.item, inside && styles.inside, current && { backgroundColor: theme.soft }]}>
-        <Icon name={icon} size={20} color={current ? theme.onSoft : theme.textSecondary} />
-        <ThemedText numberOfLines={1} type={current || bold ? 'strong' : 'default'} style={[styles.label, { color }]}>
-          {label}
-        </ThemedText>
-      </View>
+    <Link href={href} dismissTo aria-current={item.current ? 'page' : undefined} style={styles.link}>
+      <ItemContent {...item} />
     </Link>
   );
 }
 
+function ItemContent({ label, icon, current, bold, inside }: Omit<ItemProps, 'href'>) {
+  const theme = useTheme();
+  const [hovered, setHovered] = useState(false);
+  const color = current ? theme.onSoft : theme.text;
+  return (
+    <View
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      style={[styles.item, inside && styles.inside, (current || hovered) && { backgroundColor: current ? theme.soft : theme.field }]}>
+      <Icon name={icon} size={20} color={current ? theme.onSoft : theme.textSecondary} />
+      <ThemedText numberOfLines={1} type={current || bold ? 'strong' : 'default'} style={[styles.label, { color }]}>
+        {label}
+      </ThemedText>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  bar: { width: SidebarWidth, flexGrow: 0, flexShrink: 0 },
-  content: { padding: 12, paddingTop: 20, gap: Spacing.half },
-  heading: { paddingHorizontal: 12, paddingBottom: Spacing.three },
-  group: { paddingHorizontal: 12, paddingTop: Spacing.three, paddingBottom: Spacing.one },
-  link: { display: 'flex', borderRadius: 12 },
-  item: { flex: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  inside: { marginLeft: 20 },
+  bar: { width: SidebarWidth, flexShrink: 0, borderRightWidth: 1 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingTop: 24, paddingBottom: Spacing.three },
+  mark: { width: 32, height: 32, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 12, paddingBottom: Spacing.three, gap: Spacing.half },
+  group: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 12, paddingTop: Spacing.three },
+  groupName: { fontWeight: 600 },
+  add: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  link: { display: 'flex', borderRadius: Radius.button },
+  item: { flex: 1, minHeight: 38, paddingHorizontal: 12, borderRadius: Radius.button, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  // Icons of the parts start under the first letter of the household's name.
+  inside: { paddingLeft: 44 },
   label: { flexShrink: 1 },
-  line: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
+  space: { height: Spacing.two },
+  foot: { borderTopWidth: 1, padding: 12, gap: Spacing.half },
+  email: { paddingHorizontal: 12, paddingBottom: Spacing.one },
 });

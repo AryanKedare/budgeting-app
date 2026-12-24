@@ -71,6 +71,10 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Settling up** only records payments people made themselves. The app never moves money.
 - **Forgotten passwords** are replaced on the website, also when asked for on a phone: the emailed link opens there.
   Afterwards other devices are signed out.
+- **Only a link for a new password signs anybody in.** A link that confirms an address leads to the sign-in page.
+- **A browser signs you out after 30 minutes without use**, unless you chose to stay signed in on that device.
+- **Signing out clears the device and reloads the website.** The app also asks the server whether its session still
+  counts, at the start and when it comes to the front, so signing out everywhere reaches other devices.
 - **Deleting your account** is done in the profile, with your password, and takes effect at once. Private data and
   households without anybody else go. Shared books keep your name, and the longest-standing member takes over if you
   were the only admin. The app removes files first; the database refuses to delete an account that still has some.
@@ -89,7 +93,10 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Navigation:** a household has five sections: Expenses, Bills, Groceries, Settle up, Household. That is
   the most Android allows, so the grocery list is at the top of Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
   small screens and a sidebar on big ones.
-- **Your money** sits outside the households, on the home page and at the top of the sidebar.
+- **Your money** sits outside the households, on Home and at the top of the sidebar.
+- **Home answers "where do I stand?"**: what you owe or are owed, who to pay, bills coming up and this month's
+  spending. Currencies are never added together. The balance is the one bold panel in the app.
+- **One grid beside the sidebar**: the page's title, its main button, headings and cards share the same edges.
 - **Charts** always show the exact amounts as text. The month chart covers 6 months on a phone and 12 on a big screen.
 - **Two columns** appear only where there is room for them beside the sidebar.
 - **Trips** leave out Bills, and Groceries once they are over. Their last section is called Trip.

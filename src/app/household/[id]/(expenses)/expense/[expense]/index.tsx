@@ -6,7 +6,7 @@ import { BillsCard } from '@/components/bills-card';
 import { confirm } from '@/components/confirm';
 import { ShareList } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Columns, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { Actions, Button, Card, Columns, ErrorText, Line, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
@@ -144,13 +144,15 @@ export default function ExpenseScreen() {
   const buttons = canEdit && !isOver(household) ? (
     <>
       <ErrorText>{deleting.error}</ErrorText>
-      <Button
-        kind="secondary"
-        label="Edit expense"
-        onPress={() => router.push(`/household/${id}/expense/${expense.id}/edit`)}
-        disabled={deleting.busy}
-      />
-      <Button kind="danger" label="Delete expense" onPress={remove} busy={deleting.busy} />
+      <Actions>
+        <Button
+          kind="secondary"
+          label="Edit expense"
+          onPress={() => router.push(`/household/${id}/expense/${expense.id}/edit`)}
+          disabled={deleting.busy}
+        />
+        <Button kind="danger" label="Delete expense" onPress={remove} busy={deleting.busy} />
+      </Actions>
     </>
   ) : null;
 

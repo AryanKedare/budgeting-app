@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { confirm } from '@/components/confirm';
 import { NoHousehold } from '@/components/no-household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, Loading, Row, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Loading, Row, rowPadding, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
@@ -105,6 +105,6 @@ function AddStore({ household, reload }: Reload & { household: string }) {
 }
 
 const styles = StyleSheet.create({
-  edit: { padding: Spacing.three, gap: Spacing.three },
+  edit: { padding: rowPadding, gap: Spacing.three },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
 });

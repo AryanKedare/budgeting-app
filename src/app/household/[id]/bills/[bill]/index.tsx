@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { confirm } from '@/components/confirm';
 import { NoHousehold } from '@/components/no-household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Empty, ErrorText, Line, Loading, Row, Screen } from '@/components/ui';
+import { Actions, Button, Card, Empty, ErrorText, Line, Loading, Row, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { findCategory, listCategories } from '@/lib/categories';
@@ -85,12 +85,14 @@ export default function BillScreen() {
           {`${describeDue(bill.next_due, localDate())} · ${describeSchedule(bill).toLowerCase()}`}
         </ThemedText>
         <ErrorText>{failed}</ErrorText>
-        <Button
-          label="Record payment"
-          disabled={busy}
-          onPress={() => router.push(`/household/${id}/add?bill=${bill.id}`, { withAnchor: true })}
-        />
-        {canEdit ? <Button kind="secondary" label="Skip this one" onPress={skip} disabled={busy} /> : null}
+        <Actions>
+          <Button
+            label="Record payment"
+            disabled={busy}
+            onPress={() => router.push(`/household/${id}/add?bill=${bill.id}`, { withAnchor: true })}
+          />
+          {canEdit ? <Button kind="secondary" label="Skip this one" onPress={skip} disabled={busy} /> : null}
+        </Actions>
       </Card>
       <Card title="Details">
         <Line label="Next due" value={showDate(bill.next_due)} />
@@ -111,7 +113,7 @@ export default function BillScreen() {
         </Card>
       ) : null}
       {canEdit ? (
-        <>
+        <Actions>
           <Button
             kind="secondary"
             label="Edit bill"
@@ -119,7 +121,7 @@ export default function BillScreen() {
             disabled={busy}
           />
           <Button kind="danger" label="Delete bill" onPress={remove} disabled={busy} />
-        </>
+        </Actions>
       ) : null}
     </Screen>
   );

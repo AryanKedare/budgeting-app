@@ -1,19 +1,22 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
 import { CurrencyField } from '@/components/currency-field';
 import { confirm } from '@/components/confirm';
 import { LegalLinks } from '@/components/legal-links';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, ErrorText, Field, Loading, Screen } from '@/components/ui';
+import { Actions, Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
+import { useWide } from '@/hooks/use-wide';
 import { addAccount, listOwnAccounts, removeAccount, setAccountShared, type OwnAccount } from '@/lib/expenses';
 import { getProfile, updateProfile, type Profile } from '@/lib/households';
 import { useSession } from '@/lib/session';
 import { signOut, signOutEverywhere } from '@/lib/sign-out';
 
 export default function ProfileScreen() {
+  const wide = useWide();
   const { session } = useSession();
   const load = useCallback(async () => {
     const [profile, accounts] = await Promise.all([getProfile(), listOwnAccounts()]);
@@ -27,24 +30,34 @@ export default function ProfileScreen() {
   };
 
   return (
-    <Screen>
+    <Screen narrow={!wide}>
       <ErrorText>{error}</ErrorText>
-      {data ? (
-        <>
-          <ProfileForm key={data.profile.id} profile={data.profile} reload={reload} />
-          <Accounts accounts={data.accounts} reload={reload} />
-        </>
-      ) : error ? null : (
-        <Loading />
-      )}
-      <Card title="Sign-in">
-        <Field label="Signed in as" value={session?.user.email ?? ''} editable={false} />
-        <ErrorText>{signOutError}</ErrorText>
-        <Button kind="secondary" label="Sign out" busy={busy} onPress={() => run(() => signOut())} />
-        <Button kind="plain" label="Sign out on every device" onPress={everywhere} disabled={busy} />
-        <Button kind="plain" label="Change password" onPress={() => router.push('/change-password')} />
-        <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
-      </Card>
+      <Columns
+        main={
+          data ? (
+            <>
+              <ProfileForm key={data.profile.id} profile={data.profile} reload={reload} />
+              <Accounts accounts={data.accounts} reload={reload} />
+            </>
+          ) : error ? null : (
+            <Loading />
+          )
+        }
+        side={
+          <Card title="Signing in">
+            <Field label="Signed in as" value={session?.user.email ?? ''} editable={false} />
+            <ErrorText>{signOutError}</ErrorText>
+            <Actions>
+              <Button kind="secondary" label="Sign out" busy={busy} onPress={() => run(() => signOut())} />
+              <Button kind="secondary" label="Change password" onPress={() => router.push('/change-password')} />
+            </Actions>
+            <View>
+              <Button kind="plain" label="Sign out on every device" onPress={everywhere} disabled={busy} />
+              <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
+            </View>
+          </Card>
+        }
+      />
       <LegalLinks />
     </Screen>
   );
