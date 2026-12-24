@@ -29,30 +29,9 @@
   }
 }
 
-/* The example receipt on the welcome page: a torn edge below, and it comes out of the slot once. */
+/* The example receipt on the welcome page: a torn edge below, and it comes out of the slot. */
 [data-part] {
   scroll-margin-top: 76px; /* the bar above */
-}
-/* Coloured sheets under the receipt. They fan out as the page scrolls, where the browser can do that. */
-[data-sheet='back'] {
-  transform: rotate(-2.5deg);
-}
-[data-sheet='middle'] {
-  transform: rotate(1.5deg);
-}
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    [data-sheet='front'] {
-      animation: straighten linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 45%;
-    }
-  }
-}
-@keyframes straighten {
-  from {
-    transform: rotate(-6deg) scale(0.94);
-  }
 }
 [data-receipt='printed'] {
   filter: drop-shadow(0 18px 28px rgb(11 74 98 / 0.18));
@@ -66,6 +45,24 @@
   }
   [data-receipt='paper'] div {
     transition: flex-grow 250ms ease-out;
+  }
+}
+/* Where the browser can, the receipt is printed by scrolling instead. A good part of it is always out. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    [data-receipt='printed'] {
+      animation: print-more linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 45%;
+    }
+  }
+}
+@keyframes print-more {
+  from {
+    clip-path: inset(0 -60px 72% -60px);
+  }
+  to {
+    clip-path: inset(0 -60px -80px -60px);
   }
 }
 @keyframes print {

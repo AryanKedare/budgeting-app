@@ -1,6 +1,8 @@
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useWindowDimensions } from 'react-native';
 
+import type { Tone } from '@/constants/palette';
+
 type Names = Extract<SymbolViewProps['name'], object>;
 type Material = NonNullable<Names['android']>;
 const symbol = (ios: NonNullable<Names['ios']>, material: Material): Names => ({ ios, android: material, web: material });
@@ -55,6 +57,15 @@ const symbols = {
 };
 
 export type IconName = keyof typeof symbols;
+/** The same kind of thing has the same colour everywhere. What is not here, such as "add", stays quiet. */
+export const toneOf: { [name in IconName]?: Tone } = {
+  groceries: 'mint', shopping: 'mint', store: 'mint',
+  restaurant: 'coral', takeaway: 'coral', coffee: 'coral', health: 'coral',
+  travel: 'stage', transport: 'stage', fuel: 'stage', parking: 'stage',
+  home: 'sky', furniture: 'sky', cleaning: 'sky', repairs: 'sky', water: 'sky', expenses: 'sky',
+  rent: 'sun', electricity: 'sun', gas: 'sun', money: 'sun',
+  bills: 'lilac', wifi: 'lilac', phone: 'lilac', insurance: 'lilac', subscriptions: 'lilac', fun: 'lilac',
+};
 /** For Apple's own controls, which take a symbol's name instead of a picture. */
 export const sfSymbol = (name: IconName) => symbols[name].ios!;
 export const isIcon = (name: string | null | undefined): name is IconName => Boolean(name && name in symbols);

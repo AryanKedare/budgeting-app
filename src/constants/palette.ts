@@ -141,6 +141,17 @@ export const Glow = { sky: '#CDEAF4', peach: '#FFE4D1', mint: '#DDF3E9' } as con
 /** The welcome page's sheets and panels, which carry the ordinary text colour. */
 export const Vivid = { stage: '#35B9D6', sun: '#FFC83D', coral: '#FF8D73', mint: '#7FDDB9', sky: '#9BDDF6', lilac: '#C3B8F8' } as const;
 
+/**
+ * Behind icons and on coloured cards, always with `text` on top. Strong on iPhone and the website, like
+ * Apple's own list icons; Material's light container tones on Android.
+ */
+export const Tones = {
+  ios: Vivid,
+  android: { stage: '#A9E9FB', sun: '#FFDF93', coral: '#FFDAD0', mint: '#B4F1D6', sky: '#C9E6FF', lilac: '#E5DEFF' },
+  web: Vivid,
+} as const;
+export type Tone = keyof typeof Vivid;
+
 /** The bold panel on Home runs from `hero` to this. */
 export const heroEnd = '#0C7480';
 

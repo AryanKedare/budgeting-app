@@ -2,10 +2,10 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState, type PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { Headline } from '@/components/headline';
 import { isIcon } from '@/components/icon';
 import { NoHousehold } from '@/components/no-household';
 import { BalanceBars } from '@/components/people';
-import { ThemedText } from '@/components/themed-text';
 import { TripCard } from '@/components/trip-card';
 import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -97,12 +97,11 @@ function Balances({ household, money, me }: { household: Household; money: Money
 
   return (
     <Card>
-      <View>
-        <ThemedText themeColor="textSecondary">
-          {state(total) === 0 ? 'Your balance' : state(total) > 0 ? 'You are owed' : 'You owe'}
-        </ThemedText>
-        <ThemedText type="figure">{state(total) === 0 ? 'Settled up' : show(total)}</ThemedText>
-      </View>
+      <Headline
+        label={state(total) === 0 ? 'Your balance' : state(total) > 0 ? 'You are owed' : 'You owe'}
+        figure={state(total) === 0 ? 'Settled up' : show(total)}
+        art={household.kind === 'trip' ? 'coin' : 'house'}
+      />
       {settled ? null : (
         <>
           <BalanceBars
@@ -205,11 +204,11 @@ function Expenses({ household, money, categories, category, first, me }: Expense
 
   if (expenses.length === 0) {
     return category ? (
-      <Empty icon="expenses" title="Nothing in this category">
+      <Empty art="pizza" title="Nothing in this category">
         Expenses show here once somebody picks this category for them.
       </Empty>
     ) : (
-      <Empty icon="expenses" title="No expenses yet">
+      <Empty art="pizza" title="No expenses yet">
         {isOver(household)
           ? 'Nothing was added while this trip was on.'
           : 'Add the first one by hand, or scan the bill and let the app fill in the items.'}

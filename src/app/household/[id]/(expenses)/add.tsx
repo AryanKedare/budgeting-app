@@ -49,7 +49,7 @@ export default function AddExpense() {
       <ErrorText>{error}</ErrorText>
       {missing ? (
         <Empty
-          icon="bills"
+          art="bulb"
           title="Bill not found"
           action={{ label: 'See all bills', icon: 'bills', onPress: () => router.navigate(`/household/${id}/bills`) }}>
           This bill has been deleted.

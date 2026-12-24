@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ShareList } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
@@ -69,6 +69,7 @@ export function ReceiptDemo() {
                         key={person}
                         role="button"
                         aria-pressed={on}
+                        accessibilityState={{ selected: on }}
                         accessibilityLabel={`${person} had ${item.name}`}
                         onPress={() => toggle(index, person)}
                         style={styles.touch}>
@@ -107,7 +108,7 @@ export function ReceiptDemo() {
   );
 }
 
-/** Styled in global.css: comes out of the slot once, and ends in a torn edge. */
+/** Styled in global.css: in a browser it comes out of the slot, and ends in a torn edge. */
 const printed = { dataSet: { receipt: 'printed' } };
 const paper = { dataSet: { receipt: 'paper' } };
 
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   top: { gap: 2 },
   line: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   grow: { flex: 1 },
-  print: { fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: 14 },
+  print: { fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'ui-monospace, Menlo, Consolas, monospace' }), fontSize: 14 },
   price: { width: 48, textAlign: 'right' },
   people: { flexDirection: 'row' },
   touch: { width: 42, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },

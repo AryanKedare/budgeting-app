@@ -76,7 +76,7 @@ export default function Bills() {
       <ErrorText>{error}</ErrorText>
       {!data && !error ? <Loading /> : null}
       {data?.bills.length === 0 ? (
-        <Empty icon="bills" title="No recurring bills yet" action={add}>
+        <Empty art="bulb" title="No recurring bills yet" action={add}>
           Add rent, Wi-Fi or electricity once. When one is due it waits here, and recording it takes a tap or two.
         </Empty>
       ) : null}

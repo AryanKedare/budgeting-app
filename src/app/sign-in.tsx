@@ -2,15 +2,15 @@ import { getLocales } from 'expo-localization';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Checkbox } from '@/components/checkbox';
+import { Art, type ArtName } from '@/components/household-art';
 import { LegalLinks } from '@/components/legal-links';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { legalDate, minimumAge } from '@/constants/business';
 import { useAction } from '@/hooks/use-action';
-import { pageColor, useTheme } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { sendPasswordLink } from '@/lib/account';
 import { idleMinutes } from '@/lib/idle';
 import { useSession } from '@/lib/session';
@@ -18,10 +18,10 @@ import { rememberSignIn, type Ended } from '@/lib/sign-out';
 import { supabase } from '@/lib/supabase';
 
 type Mode = 'sign-in' | 'create' | 'forgot';
-const words: Record<Mode, { title: string; button: string }> = {
-  'sign-in': { title: 'Sign in', button: 'Sign in' },
-  create: { title: 'Create your account', button: 'Create account' },
-  forgot: { title: 'Forgot your password?', button: 'Email me a link' },
+const words: Record<Mode, { title: string; button: string; art: ArtName }> = {
+  'sign-in': { title: 'Sign in', button: 'Sign in', art: 'house' },
+  create: { title: 'Create your account', button: 'Create account', art: 'loaf' },
+  forgot: { title: 'Forgot your password?', button: 'Email me a link', art: 'key' },
 };
 
 /** Why somebody finds themselves here. */
@@ -89,11 +89,13 @@ export default function SignIn() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: pageColor(theme) }}>
       <Screen centered>
-        <ThemedText type="title" role="heading">
-          {words[mode].title}
-        </ThemedText>
+        <View style={styles.heading}>
+          <ThemedText type="title" role="heading" style={styles.title}>
+            {words[mode].title}
+          </ThemedText>
+          <Art name={words[mode].art} size={72} />
+        </View>
         {notice ? <ThemedText role="status">{notice}</ThemedText> : null}
         <Card>
           {creating ? (
@@ -168,8 +170,11 @@ export default function SignIn() {
         </Card>
         <LegalLinks />
       </Screen>
-    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({ link: { textDecorationLine: 'underline' } });
+const styles = StyleSheet.create({
+  heading: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: { flex: 1 },
+  link: { textDecorationLine: 'underline' },
+});

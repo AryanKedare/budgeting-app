@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { contrast, ExtraPersonColor, Glow, heroEnd, Palettes, PeopleColors, textOn, Vivid } from '../src/constants/palette.ts';
+import { contrast, ExtraPersonColor, Glow, heroEnd, Palettes, PeopleColors, textOn, Tones, Vivid } from '../src/constants/palette.ts';
 
 const pairs = [
   ['text', 'background'],
@@ -32,6 +32,10 @@ for (const platform of ['ios', 'android', 'web'] as const) for (const mode of ['
     for (const color of [...PeopleColors[mode], ExtraPersonColor[mode]]) {
       assert.ok(contrast(textOn(color), color) >= 4.5, `initials on ${color}`);
     }
+  });
+
+  test(`text and icons are readable on every coloured tile and card on ${platform}, ${mode}`, () => {
+    for (const tone of Object.values(Tones[platform])) assert.ok(contrast(Palettes[platform].light.text, tone) >= 4.5, tone);
   });
 
   test(`boxes and circles without a fill can be seen in ${mode} mode on ${platform}`, () => {

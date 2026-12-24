@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { EntryRow } from '@/components/entry-row';
+import { Headline } from '@/components/headline';
 import { Icon } from '@/components/icon';
 import { BudgetMeter, CategoryBars, MonthColumns, SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
@@ -57,10 +58,7 @@ export default function YourMoney() {
 
   const summary = (
     <Card>
-      <View>
-        <ThemedText themeColor="textSecondary">{month > today ? 'You will have spent' : 'You spent'}</ThemedText>
-        <ThemedText type="figure">{show(report.total)}</ThemedText>
-      </View>
+      <Headline label={month > today ? 'You will have spent' : 'You spent'} figure={show(report.total)} art="coin" />
       <SplitLegend amounts={report} show={show} />
     </Card>
   );
@@ -205,7 +203,7 @@ function Entries({ entries, month, all }: EntriesProps) {
   const [opened, setOpened] = useState(false);
   if (entries.length === 0) {
     return (
-      <Empty icon="money" title={`Nothing in ${showMonth(month)}`}>
+      <Empty art="coin" title={`Nothing in ${showMonth(month)}`}>
         Expenses you add here are private. Your part of household and trip bills is included by itself.
       </Empty>
     );

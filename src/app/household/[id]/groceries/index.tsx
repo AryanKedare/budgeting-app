@@ -77,7 +77,7 @@ export default function GroceriesScreen() {
               <GroceryList household={id} list={list.data} products={products} nameOf={nameOf} reload={list.reload} />
               <PushCard prompt />
               {products.length === 0 ? (
-                <Empty icon="groceries" title="Nothing tracked at home yet" action={add}>
+                <Empty art="milk" title="Nothing tracked at home yet" action={add}>
                   Items appear here when you record a grocery bill. You will see what is at home, and which store is cheapest.
                 </Empty>
               ) : null}

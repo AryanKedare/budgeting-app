@@ -2,6 +2,7 @@ import { randomUUID } from 'expo-crypto';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { ArtNote } from '@/components/headline';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, ErrorText, Field, rowPadding } from '@/components/ui';
@@ -116,7 +117,7 @@ export function GroceryList({ household, list, products, nameOf, reload }: Props
         ) : null}
         <ErrorText>{error}</ErrorText>
         {list.open.length === 0 ? (
-          <ThemedText themeColor="textSecondary">Nothing to buy. Everybody here sees what is added, and can tick it off.</ThemedText>
+          <ArtNote art="loaf">Nothing to buy. Everybody here sees what is added, and can tick it off.</ArtNote>
         ) : null}
       </Card>
       {list.open.length > 0 ? (

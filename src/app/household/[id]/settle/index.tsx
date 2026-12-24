@@ -7,6 +7,7 @@ import { AccountPicker } from '@/components/account-picker';
 import { confirm } from '@/components/confirm';
 import { DateField } from '@/components/date-field';
 import { AmountField } from '@/components/expense-form';
+import { ArtNote } from '@/components/headline';
 import { NoHousehold } from '@/components/no-household';
 import { Avatar } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
@@ -79,7 +80,7 @@ export default function SettleUp() {
 
   const suggested = (
     <Card title="To settle everything">
-      {suggestions.length === 0 ? <ThemedText themeColor="textSecondary">Everyone is settled up.</ThemedText> : null}
+      {suggestions.length === 0 ? <ArtNote art="pizza">Everyone is settled up.</ArtNote> : null}
       {suggestions.map((s) => (
         <View key={`${s.from}${s.to}`} style={styles.row}>
           <Avatar money={money} person={s.from} />

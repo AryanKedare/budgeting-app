@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Art, type ArtName } from '@/components/household-art';
 import { Icon, type IconName } from '@/components/icon';
+import { Moving } from '@/components/scroll-motion';
 import { SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
 import { IconTile } from '@/components/ui';
@@ -16,20 +17,23 @@ type PanelProps = PropsWithChildren<{ tone: keyof typeof Vivid; title: string; t
 function Panel({ tone, title, text, wide, art, children }: PanelProps) {
   const beside = useSidebar(); // the same width that makes room for a sidebar makes room for pairs
   return (
-    <View style={[styles.panel, beside && styles.beside, beside && wide && styles.wide, { backgroundColor: Vivid[tone] }]}>
-      <View style={styles.top}>
-        <View style={styles.words}>
-          <ThemedText role="heading" aria-level={3} style={styles.title}>
-            {title}
-          </ThemedText>
-          <ThemedText style={styles.text}>{text}</ThemedText>
+    // The narrower of a pair comes from further down, so that the two do not move as one.
+    <Moving from={{ y: wide ? 70 : 150, turn: wide ? -2 : 3, scale: 0.95 }} style={[beside && styles.beside, beside && wide && styles.wide]}>
+      <View style={[styles.panel, { backgroundColor: Vivid[tone] }]}>
+        <View style={styles.top}>
+          <View style={styles.words}>
+            <ThemedText role="heading" aria-level={3} style={styles.title}>
+              {title}
+            </ThemedText>
+            <ThemedText style={styles.text}>{text}</ThemedText>
+          </View>
+          {art ? <Art name={art} size={72} /> : null}
         </View>
-        {art ? <Art name={art} size={72} /> : null}
+        <View aria-hidden style={styles.picture}>
+          {children}
+        </View>
       </View>
-      <View aria-hidden style={styles.picture}>
-        {children}
-      </View>
-    </View>
+    </Moving>
   );
 }
 
@@ -242,7 +246,7 @@ export function FeaturePanels() {
 const styles = StyleSheet.create({
   column: { gap: 20 },
   row: { flexDirection: 'row', gap: 20 },
-  panel: { borderRadius: 32, padding: 28, gap: 28 },
+  panel: { flexGrow: 1, borderRadius: 32, padding: 28, gap: 28 },
   beside: { flexGrow: 2, flexShrink: 1, flexBasis: 0, minWidth: 0 },
   wide: { flexGrow: 3 },
   top: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

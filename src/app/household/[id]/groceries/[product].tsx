@@ -66,7 +66,7 @@ export default function ItemScreen() {
   if (!product) {
     return (
       <Screen>
-        <Empty icon="groceries" title="Item not found" action={{ label: 'See all items', icon: 'groceries', onPress: back }}>
+        <Empty art="milk" title="Item not found" action={{ label: 'See all items', icon: 'groceries', onPress: back }}>
           This item has been removed.
         </Empty>
       </Screen>

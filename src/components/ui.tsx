@@ -5,17 +5,19 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   TextInput,
   View,
   type PressableStateCallbackType,
   type TextInputProps,
 } from 'react-native';
+import Animated, { useAnimatedRef, useScrollOffset, ZoomIn } from 'react-native-reanimated';
 
-import { Icon, sfSymbol, type IconName } from '@/components/icon';
+import { Art, type ArtName } from '@/components/household-art';
+import { Icon, sfSymbol, toneOf, type IconName } from '@/components/icon';
+import { ScrollOffset } from '@/components/scroll-motion';
 import { ThemedText } from '@/components/themed-text';
-import { Palettes } from '@/constants/palette';
+import { Palettes, Tones, type Tone } from '@/constants/palette';
 import { look, MaxContentWidth, NarrowWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
 import { pageColor, useTheme } from '@/hooks/use-theme';
 import { useSidebar, useWide } from '@/hooks/use-wide';
@@ -47,6 +49,8 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
   const theme = useTheme();
   const left = useSidebar() && !centered;
   const width = narrow && (centered ? styles.form : styles.narrow);
+  const page = useAnimatedRef<Animated.ScrollView>();
+  const offset = useScrollOffset(page);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -56,8 +60,10 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
   return (
     <>
       {/* First, so that native headers and tab bars can react to its scrolling. */}
-      <ScrollView
+      <Animated.ScrollView
         {...onPage}
+        ref={page}
+        scrollEventThrottle={16}
         style={{ backgroundColor: pageColor(theme) }}
         contentContainerStyle={[styles.screen, left && styles.besideSidebar]}
         contentInsetAdjustmentBehavior="automatic"
@@ -65,12 +71,14 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
         keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} /> : undefined}>
         <Centered value={Boolean(centered)}>
-          {/* Two boxes, so that a narrow page starts at the same edge as its heading and as wide pages. */}
-          <View style={[styles.page, !left && width]}>
-            <View style={[styles.content, left && width, action && !left && styles.aboveAction]}>{children}</View>
-          </View>
+          <ScrollOffset value={offset}>
+            {/* Two boxes, so that a narrow page starts at the same edge as its heading and as wide pages. */}
+            <View style={[styles.page, !left && width]}>
+              <View style={[styles.content, left && width, action && !left && styles.aboveAction]}>{children}</View>
+            </View>
+          </ScrollOffset>
         </Centered>
-      </ScrollView>
+      </Animated.ScrollView>
       {action ? <MainAction {...action} /> : null}
     </>
   );
@@ -129,9 +137,11 @@ type CardProps = PropsWithChildren<{
   title?: string;
   /** For `Row`s: edge to edge, with a line between each. On Android each is its own surface, a sliver apart. */
   list?: boolean;
+  /** A coloured card, for the one thing on a page that should stand out. Use the ordinary text colour on it. */
+  tone?: Tone;
 }>;
 
-export function Card({ title, list, children }: CardProps) {
+export function Card({ title, list, tone, children }: CardProps) {
   const theme = useTheme();
   return (
     <View style={styles.section}>
@@ -147,7 +157,9 @@ export function Card({ title, list, children }: CardProps) {
       {list ? (
         <List>{children}</List>
       ) : (
-        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.border }]}>{children}</View>
+        <View style={[styles.card, { backgroundColor: tone ? Tones[look][tone] : theme.card, borderColor: tone ? 'transparent' : theme.border }]}>
+          {children}
+        </View>
       )}
     </View>
   );
@@ -273,34 +285,43 @@ export function Row({ leading, title, subtitle, value, note, href, elsewhere, on
   return <View style={styles.row}>{content}</View>;
 }
 
-/** An icon on a quiet tile, for the start of a row. */
+/** An icon on a tile in the colour of its kind, for the start of a row. */
 export function IconTile({ name }: { name: IconName }) {
   const theme = useTheme();
+  const tone = toneOf[name];
   return (
-    <View style={[styles.tile, { backgroundColor: theme.soft }]}>
-      <Icon name={name} size={20} color={theme.onSoft} />
+    <View style={[styles.tile, { backgroundColor: tone ? Tones[look][tone] : theme.soft }]}>
+      <Icon name={name} size={20} color={tone ? theme.text : theme.onSoft} />
     </View>
   );
 }
 
-type EmptyProps = { icon: IconName; title: string; children: string; action?: ScreenAction };
+type EmptyProps = { art: ArtName; title: string; children: string; action?: ScreenAction };
 
-/** What a page says before there is anything on it. */
-export function Empty({ icon, title, children, action }: EmptyProps) {
-  return (
-    <Card>
-      <View style={styles.empty}>
-        <IconTile name={icon} />
-        <ThemedText type="subtitle" role="heading" style={styles.center}>
-          {title}
-        </ThemedText>
-        <ThemedText themeColor="textSecondary" style={styles.center}>
-          {children}
-        </ThemedText>
-        {action ? <Button kind="secondary" {...action} /> : null}
-      </View>
-    </Card>
+/** The drawing pops up once: calmly, or with Material's bounce. Not at all for people who want less motion. */
+const popUp = look === 'android' ? ZoomIn.springify().damping(12) : ZoomIn.duration(350);
+
+/**
+ * What a page says before there is anything on it. Apple puts this straight on the page; Material
+ * puts the picture in a shape of its own colour.
+ */
+export function Empty({ art, title, children, action }: EmptyProps) {
+  const theme = useTheme();
+  const content = (
+    <View style={styles.empty}>
+      <Animated.View entering={popUp} style={look === 'android' && [styles.artShape, { backgroundColor: theme.soft }]}>
+        <Art name={art} size={look === 'ios' ? 128 : 104} />
+      </Animated.View>
+      <ThemedText type="subtitle" role="heading" style={styles.center}>
+        {title}
+      </ThemedText>
+      <ThemedText themeColor="textSecondary" style={styles.center}>
+        {children}
+      </ThemedText>
+      {action ? <Button kind="secondary" {...action} /> : null}
+    </View>
   );
+  return look === 'ios' ? content : <Card>{content}</Card>;
 }
 
 type ButtonProps = {
@@ -590,9 +611,9 @@ export const fieldContent = StyleSheet.create({
 
 /** Apple's list icons are a little smaller. */
 const tileSize = look === 'android' ? 40 : 36;
-/** Where the words in a row start, for lining something up with them. */
 /** How far the words in a row are from its edge. */
 export const rowPadding = look === 'web' ? 20 : Spacing.three;
+/** Where the words in a row start, for lining something up with them. */
 export const rowTextStart = rowPadding + tileSize + 12;
 /** Browsers draw a thin line around cards; phones tell them apart by colour alone. */
 const outlined = look === 'web' ? 1 : 0;
@@ -621,8 +642,8 @@ const styles = StyleSheet.create({
   },
   section: { gap: 10 },
   sectionTitle: { paddingHorizontal: look === 'web' ? 0 : Spacing.three },
-  card: { borderRadius: Radius.card, borderWidth: outlined, padding: look === 'web' ? 20 : Spacing.three, gap: Spacing.three },
-  list: { borderRadius: Radius.card, borderWidth: outlined, overflow: 'hidden' },
+  card: { borderRadius: Radius.card, borderCurve: 'continuous', borderWidth: outlined, padding: look === 'web' ? 20 : Spacing.three, gap: Spacing.three },
+  list: { borderRadius: Radius.card, borderCurve: 'continuous', borderWidth: outlined, overflow: 'hidden' },
   separator: { height: look === 'web' ? 1 : StyleSheet.hairlineWidth, marginLeft: look === 'web' ? 0 : Spacing.three, marginRight: look === 'web' ? 0 : Spacing.three },
   inset: { marginLeft: rowTextStart },
   segments: { gap: 2 },
@@ -643,6 +664,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   figures: { fontVariant: ['tabular-nums'] },
   tile: { minWidth: tileSize, minHeight: tileSize, borderRadius: Radius.tile, alignItems: 'center', justifyContent: 'center' },
+  artShape: { width: 160, height: 160, borderRadius: 56, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.two },
   empty: { alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.three },
   button: {
     minHeight: look === 'web' ? 44 : 50, // on the web as high as a field, so they line up side by side

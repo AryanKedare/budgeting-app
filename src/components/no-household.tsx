@@ -10,7 +10,7 @@ export function NoHousehold({ reload }: { reload: () => Promise<void> }) {
   return (
     <Screen onRefresh={reload}>
       <Empty
-        icon="home"
+        art="key"
         title="Household not found"
         action={{ label: 'See your households', icon: 'households', onPress: () => router.dismissTo('/') }}>
         It does not exist, or you are no longer in it.

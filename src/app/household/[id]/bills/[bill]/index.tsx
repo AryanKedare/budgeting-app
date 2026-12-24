@@ -33,7 +33,7 @@ export default function BillScreen() {
   if (!bill) {
     return (
       <Screen>
-        <Empty icon="bills" title="Bill not found" action={{ label: 'See all bills', icon: 'bills', onPress: back }}>
+        <Empty art="bulb" title="Bill not found" action={{ label: 'See all bills', icon: 'bills', onPress: back }}>
           This bill has been deleted.
         </Empty>
       </Screen>

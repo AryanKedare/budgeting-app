@@ -3,8 +3,10 @@ import { useCallback } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { EntryRow } from '@/components/entry-row';
+import { Headline } from '@/components/headline';
 import { Icon, isIcon } from '@/components/icon';
 import { BudgetMeter, MonthColumns } from '@/components/spending-charts';
+import { Sheets } from '@/components/stage';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { heroEnd, Palettes } from '@/constants/palette';
@@ -149,7 +151,7 @@ export default function Home() {
       {(!households || !data) && !error && !householdsError ? <Loading /> : null}
       {households?.length === 0 ? (
         <>
-          <Empty icon="home" title="Start with your home">
+          <Empty art="house" title="Start with your home">
             Create a household, or join one with a code from someone you live with.
           </Empty>
           {start}
@@ -189,6 +191,7 @@ export default function Home() {
 /** Where you stand with everybody, and what would make it even. */
 function Standing({ books, own }: { books: Books[]; own: string }) {
   const theme = useTheme();
+  const sidebar = useSidebar(); // a wide panel needs less of an angle
   const [main, ...others] = positionsOf(books, own);
   const payments = paymentsOf(books);
   const side = compare(main.net, '0');
@@ -197,53 +200,56 @@ function Standing({ books, own }: { books: Books[]; own: string }) {
   const quiet = { color: theme.onHeroQuiet };
   const strong = { color: theme.onHero };
   return (
-    <View style={[styles.hero, { backgroundColor: theme.hero }, heroShade]}>
-      <View style={styles.heroTop}>
-        <View>
-          <ThemedText style={quiet}>{side === 0 ? 'Your balance' : side > 0 ? 'In all, you are owed' : 'In all, you owe'}</ThemedText>
-          <ThemedText type="figure" style={[strong, styles.heroFigure]}>
-            {side === 0 && !both ? 'Settled up' : show(main.net, main.currency)}
-          </ThemedText>
-        </View>
-        <View style={styles.breakdown}>
-          {both ? (
-            <ThemedText type="small" style={[quiet, styles.figures]}>
-              {`Owed to you ${show(main.owed, main.currency)} · you owe ${show(main.owe, main.currency)}`}
-            </ThemedText>
-          ) : null}
-          {others.map((p) => (
-            <ThemedText key={p.currency} type="small" style={[quiet, styles.figures]}>
-              {`In ${p.currency}: ${compare(p.net, '0') > 0 ? 'you are owed' : 'you owe'} ${show(p.net, p.currency)}`}
-            </ThemedText>
-          ))}
-        </View>
-      </View>
-      {payments.slice(0, few.payments).map((p) => {
-        const amount = show(p.amount, p.currency);
-        const words = p.pay ? `Pay ${p.person}` : `${p.person} pays you`;
-        return (
-          <Link key={`${p.household}${p.person}${p.pay}`} href={`/household/${p.household}/settle`} withAnchor asChild>
-            <Pressable
-              role="link"
-              accessibilityLabel={`${words} ${amount}, ${p.householdName}. Settle up`}
-              style={StyleSheet.flatten([styles.payment, { borderColor: `${theme.onHero}33` }])}>
-              <View style={styles.paymentText}>
-                <ThemedText type="strong" style={strong}>
-                  {words}
-                </ThemedText>
-                <ThemedText type="small" style={quiet}>
-                  {p.householdName}
-                </ThemedText>
-              </View>
-              <ThemedText type="strong" style={[strong, styles.figures]}>
-                {amount}
+    <Sheets radius={Radius.hero} turn={sidebar ? 1.2 : 2.2}>
+      <View style={[styles.hero, { backgroundColor: theme.hero }, heroShade]}>
+        <View style={styles.heroTop}>
+          <Headline
+            label={side === 0 ? 'Your balance' : side > 0 ? 'In all, you are owed' : 'In all, you owe'}
+            figure={side === 0 && !both ? 'Settled up' : show(main.net, main.currency)}
+            art={side === 0 && !both ? 'house' : 'coin'}
+            color="onHero"
+            quiet="onHeroQuiet"
+          />
+          <View style={styles.breakdown}>
+            {both ? (
+              <ThemedText type="small" style={[quiet, styles.figures]}>
+                {`Owed to you ${show(main.owed, main.currency)} · you owe ${show(main.owe, main.currency)}`}
               </ThemedText>
-              <Icon name="chevron" size={16} color={theme.onHeroQuiet} />
-            </Pressable>
-          </Link>
-        );
-      })}
-    </View>
+            ) : null}
+            {others.map((p) => (
+              <ThemedText key={p.currency} type="small" style={[quiet, styles.figures]}>
+                {`In ${p.currency}: ${compare(p.net, '0') > 0 ? 'you are owed' : 'you owe'} ${show(p.net, p.currency)}`}
+              </ThemedText>
+            ))}
+          </View>
+        </View>
+        {payments.slice(0, few.payments).map((p) => {
+          const amount = show(p.amount, p.currency);
+          const words = p.pay ? `Pay ${p.person}` : `${p.person} pays you`;
+          return (
+            <Link key={`${p.household}${p.person}${p.pay}`} href={`/household/${p.household}/settle`} withAnchor asChild>
+              <Pressable
+                role="link"
+                accessibilityLabel={`${words} ${amount}, ${p.householdName}. Settle up`}
+                style={StyleSheet.flatten([styles.payment, { borderColor: `${theme.onHero}33` }])}>
+                <View style={styles.paymentText}>
+                  <ThemedText type="strong" style={strong}>
+                    {words}
+                  </ThemedText>
+                  <ThemedText type="small" style={quiet}>
+                    {p.householdName}
+                  </ThemedText>
+                </View>
+                <ThemedText type="strong" style={[strong, styles.figures]}>
+                  {amount}
+                </ThemedText>
+                <Icon name="chevron" size={16} color={theme.onHeroQuiet} />
+              </Pressable>
+            </Link>
+          );
+        })}
+      </View>
+    </Sheets>
   );
 }
 
@@ -299,9 +305,8 @@ function Spaces({ title, spaces, books }: { title: string; spaces: HouseholdWith
 const heroShade = Platform.OS === 'web' && { backgroundImage: `linear-gradient(120deg, ${Palettes.web.light.hero}, ${heroEnd})` };
 
 const styles = StyleSheet.create({
-  hero: { borderRadius: Radius.card, padding: look === 'web' ? 24 : 20, gap: Spacing.three },
+  hero: { borderRadius: Radius.hero, borderCurve: 'continuous', padding: look === 'web' ? 24 : 20, gap: Spacing.three },
   heroTop: { gap: Spacing.one },
-  heroFigure: { fontSize: 40, lineHeight: 48 },
   breakdown: { gap: 2 },
   figures: { fontVariant: ['tabular-nums'] },
   payment: { minHeight: 48, paddingTop: 14, borderTopWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -44,7 +44,7 @@ function Navigator() {
   const signedIn = Boolean(session);
   const inside = signedIn && !recovering;
   // Somebody who was signed out, or came from an email, needs the sign-in page, which says what happened.
-  const outside = Platform.OS === 'web' && !ended ? 'welcome' : 'sign-in';
+  const outside = ended ? 'sign-in' : 'welcome';
   return (
     <View style={[styles.page, { backgroundColor: theme.background }, backdrop]}>
       {inside && sidebar ? <SkipLink /> : null}
@@ -81,12 +81,10 @@ function Navigator() {
               <Stack.Screen name="new-password" options={{ title: '' }} />
             </Stack.Protected>
             <Stack.Screen name="legal/[page]" />
-            {/* The public website; phones go straight to sign-in. */}
-            <Stack.Protected guard={!signedIn && Platform.OS === 'web'} redirectTo={signedIn ? 'index' : 'sign-in'}>
-              <Stack.Screen name="welcome" options={{ title: 'Household', headerShown: false }} />
-            </Stack.Protected>
             <Stack.Protected guard={!signedIn} redirectTo="index">
-              <Stack.Screen name="sign-in" options={{ title: '', headerShown: Platform.OS === 'web' }} />
+              {/* The public website in a browser, and the first thing a phone shows. */}
+              <Stack.Screen name="welcome" options={{ title: 'Household', headerShown: false }} />
+              <Stack.Screen name="sign-in" options={{ title: '' }} />
             </Stack.Protected>
           </Stack>
         </View>
