@@ -40,6 +40,7 @@ const messages: Record<string, string> = {
   scan_not_set_up: 'Scanning is not set up yet. You can still type the items in.',
   scan_limit: 'You have scanned 40 bills in the last day. Type this one in, or try again tomorrow.',
   scan_busy: 'The bill reader is busy. Wait a minute and try again.',
+  scan_used_up: 'The bill reader has reached its limit for now. Try again later, or type the items in.',
   scan_failed: 'The bill could not be read. Try again, or type the items in.',
   scan_too_big: 'That photo is too large to read. Try a smaller one.',
   scan_too_long: 'That bill is too long to read in one go. Photograph it in parts, or type the items in.',

@@ -19,6 +19,7 @@ type Setup = {
   /** Resolves to an error code if this person may not scan for this household. */
   allow: (household: string) => Promise<string | undefined>;
   fetch?: typeof fetch;
+  wait?: (seconds: number) => Promise<unknown>;
 };
 
 const defaultModel = 'qwen/qwen3.8-27b';
@@ -28,6 +29,13 @@ const maxImageLength = 8_000_000;
  * likeliest word, which 0 does, can get it stuck writing the same item over and over.
  */
 const temperatures = [0.5, 0.7];
+/**
+ * Room for about a hundred items. With the photo and the instructions, about 3,000 more, it stays under the 8,000 tokens
+ * a minute of Groq's free plan, even for an answer that is stuck.
+ */
+const maxAnswer = 4_500;
+/** Groq's free plan allows about two readings a minute, and says how long to wait. Up to this many seconds, we do. */
+const longestWait = 45;
 
 const text = { type: 'string' };
 const object = (properties: Record<string, unknown>) => ({
@@ -90,12 +98,14 @@ export async function readBill(body: unknown, setup: Setup): Promise<ReadBillRes
   const refused = await setup.allow(household);
   if (refused) return { error: refused };
 
-  const first = await ask(image, temperatures[0], setup);
+  const first = await ask(image, temperatures[0], setup, true);
   if ('error' in first && !first.stuck) return { error: first.error };
   if ('bill' in first && addsUp(first.bill) !== false && !isStuck(first.bill)) return first;
 
   // Something was missed, misread or repeated, or the bill itself does not add up. One more look, then the better of the two.
-  const second = await ask(image, temperatures[1], setup);
+  // If the first can be used, it is not worth making somebody wait for.
+  const nothingYet = 'error' in first || isStuck(first.bill);
+  const second = await ask(image, temperatures[1], setup, nothingYet);
   const usable = [second, first].flatMap((answer) => ('bill' in answer && !isStuck(answer.bill) ? [answer.bill] : []));
   const best = usable.find((bill) => addsUp(bill)) ?? usable.at(-1);
   if (best) return { bill: best };
@@ -104,7 +114,7 @@ export async function readBill(body: unknown, setup: Setup): Promise<ReadBillRes
 
 type Answer = { bill: RawBill } | { error: string; /** It wrote until it ran out of room, so a second try may help. */ stuck?: boolean };
 
-async function ask(image: string, temperature: number, setup: Setup): Promise<Answer> {
+async function ask(image: string, temperature: number, setup: Setup, patient: boolean): Promise<Answer> {
   try {
     const response = await (setup.fetch ?? fetch)('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -115,7 +125,7 @@ async function ask(image: string, temperature: number, setup: Setup): Promise<An
         temperature,
         top_p: 0.8,
         reasoning_effort: 'none',
-        max_completion_tokens: 16_000,
+        max_completion_tokens: maxAnswer,
         response_format: { type: 'json_schema', json_schema: { name: 'bill', strict: true, schema } },
         messages: [
           {
@@ -131,7 +141,12 @@ async function ask(image: string, temperature: number, setup: Setup): Promise<An
     if (!response.ok) {
       // The status is enough to debug with; bills are private, so nothing from them is logged.
       console.error('Groq answered', response.status);
-      return { error: response.status === 429 ? 'scan_busy' : 'scan_failed' };
+      if (response.status !== 429) return { error: 'scan_failed' };
+      const seconds = Number(response.headers.get('retry-after') ?? NaN);
+      if (seconds > 120) return { error: 'scan_used_up' };
+      if (!patient || !(seconds <= longestWait)) return { error: 'scan_busy' };
+      await (setup.wait ?? sleep)(seconds + 1);
+      return ask(image, temperature, setup, false);
     }
     const choice = (await response.json()).choices[0];
     // A list that was cut off would silently miss items.
@@ -143,6 +158,8 @@ async function ask(image: string, temperature: number, setup: Setup): Promise<An
     return { error: 'scan_failed' };
   }
 }
+
+const sleep = (seconds: number) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
 
 /** An amount in ten-thousandths, so that adding is exact. Undefined if it is not one plain amount. */
 function exact(amount: string): number | undefined {

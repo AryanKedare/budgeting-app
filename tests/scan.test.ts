@@ -142,6 +142,28 @@ describe('asking Groq to read a bill', () => {
     assert.deepEqual((await run(answers(answer(wrong), () => new Response('', { status: 429 })))).result, { bill: wrong });
   });
 
+  const busy = (seconds?: number) => () => new Response('', { status: 429, headers: seconds === undefined ? {} : { 'retry-after': `${seconds}` } });
+
+  test('waits as long as Groq asks, once, if that is not long', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const waited: number[] = [];
+    const setup = { wait: async (seconds: number) => waited.push(seconds) };
+    assert.deepEqual((await run(answers(busy(12), answer(shopping)), setup)).result, { bill: shopping });
+    assert.deepEqual((await run(answers(answer(stuck), busy(30), answer(shopping)), setup)).result, { bill: shopping });
+    assert.deepEqual(waited, [13, 31]);
+    assert.deepEqual((await run(answers(busy(12), busy(12)), setup)).result, { error: 'scan_busy' });
+    assert.equal(waited.length, 3);
+  });
+
+  test('does not wait for long, or when the first answer can be used', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const setup = { wait: async () => assert.fail('waited') };
+    assert.deepEqual((await run(busy(60), setup)).result, { error: 'scan_busy' });
+    assert.deepEqual((await run(busy(), setup)).result, { error: 'scan_busy' });
+    assert.deepEqual((await run(busy(3000), setup)).result, { error: 'scan_used_up' });
+    assert.deepEqual((await run(answers(answer(wrong), busy(12)), setup)).result, { bill: wrong });
+  });
+
   test('the same thing bought many times is not mistaken for that', async () => {
     const crate = raw({ items: Array.from({ length: 24 }, () => item('0.99', '', 'Water')), total: '23.76' });
     const { result, sent } = await run(answer(crate));

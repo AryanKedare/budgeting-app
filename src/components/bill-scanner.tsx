@@ -33,7 +33,7 @@ export function BillScanner({ household, currency, hasItems, scanned, attach, on
     <Card title="Scan a bill">
       <ThemedText type="small" themeColor="textSecondary">
         {busy
-          ? 'Reading the bill. This can take a few seconds.'
+          ? 'Reading the bill. This usually takes a few seconds, but can take a minute when the reader is busy.'
           : 'The photo is sent to Groq, an AI service, to read the items. It can make mistakes, so check them before saving.'}
       </ThemedText>
       {Platform.OS === 'web' ? null : (

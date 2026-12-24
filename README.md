@@ -42,7 +42,9 @@ everything else works, and the scan button says it is not set up.
 
 The model is `qwen/qwen3.8-27b`, which Groq calls a preview model and may replace. To switch, add a
 `GROQ_MODEL` secret with the new name; it must accept images and strict JSON schemas. Each person can scan
-40 bills a day; a bill whose items do not come to its total is sent to Groq a second time. Groq does not keep photos by default, but may log requests for up to 30 days to look into
+40 bills a day; a bill whose items do not come to its total is sent to Groq a second time.
+Groq's free plan allows about two readings a minute and 100 a day for this model, shared by everybody who uses the app
+([limits](https://console.groq.com/docs/rate-limits)). The scanner waits when it has to; a paid plan allows far more. Groq does not keep photos by default, but may log requests for up to 30 days to look into
 faults or abuse; you can opt out in its [data controls](https://console.groq.com/settings/data-controls).
 
 ## Turn on notifications (optional)
