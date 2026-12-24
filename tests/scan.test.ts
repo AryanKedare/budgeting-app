@@ -164,6 +164,25 @@ describe('asking Groq to read a bill', () => {
     assert.deepEqual((await run(answers(answer(wrong), busy(12)), setup)).result, { bill: wrong });
   });
 
+  test('tax and discounts that the prices already include are not counted again', async () => {
+    // The VAT table and "TOTAL DISCOUNT 0.84" below the total, both read as if they came on top.
+    const both = await run(answer({ ...shopping, tax: '4.95', bill_discount: '0.84' }));
+    assert.deepEqual(both.result, { bill: shopping });
+    assert.equal(both.sent.length, 1);
+    assert.deepEqual((await run(answer({ ...shopping, tax: '0.93' }))).result, { bill: shopping });
+    assert.deepEqual((await run(answer({ ...shopping, bill_discount: '0.84' }))).result, { bill: shopping });
+    // Only the repeat goes: here the tip is real and the tax is not.
+    const tipped = { ...shopping, tip: '1.00', total: '8.51' };
+    assert.deepEqual((await run(answer({ ...tipped, tax: '0.93' }))).result, { bill: tipped });
+  });
+
+  test('tax and discounts that do come on top stay, and so does anything unclear', async () => {
+    const onTop = { ...shopping, tax: '0.75', bill_discount: '1.00', total: '7.26' };
+    assert.deepEqual((await run(answer(onTop))).result, { bill: onTop });
+    const unclear = { ...wrong, tax: '4.95' };
+    assert.deepEqual((await run(answer(unclear))).result, { bill: unclear });
+  });
+
   test('the same thing bought many times is not mistaken for that', async () => {
     const crate = raw({ items: Array.from({ length: 24 }, () => item('0.99', '', 'Water')), total: '23.76' });
     const { result, sent } = await run(answer(crate));

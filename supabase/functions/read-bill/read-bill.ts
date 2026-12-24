@@ -76,8 +76,8 @@ Items:
 - Subtotals, totals, tax summaries, payments and change are not items.
 
 Whole bill:
-- bill_discount is money taken off the whole bill, as a positive amount.
-- tax is only tax added on top of the item prices. If prices already include it, as with most VAT, leave it empty.
+- bill_discount is money taken off the whole bill, as a positive amount. A line that only sums up discounts already printed under items, such as "TOTAL DISCOUNT" or "You saved", is not one: leave it empty.
+- tax is only tax added on top of the item prices. If prices already include it, as with most VAT, leave it empty. A table of VAT rates below the total, such as "A 0.0% VAT 35.89 0.00", only explains the total: copy nothing from it.
 - tip is a tip or service charge added to the bill.
 - total is the final amount to pay.
 - date is YYYY-MM-DD, or empty if the year or the order of day and month is unclear.
@@ -152,7 +152,7 @@ async function ask(image: string, temperature: number, setup: Setup, patient: bo
     // A list that was cut off would silently miss items.
     if (choice.finish_reason === 'length') return { error: 'scan_too_long', stuck: true };
     const bill = JSON.parse(choice.message.content) as RawBill;
-    return bill.is_bill && bill.items.length > 0 ? { bill } : { error: 'scan_no_items' };
+    return bill.is_bill && bill.items.length > 0 ? { bill: withoutRepeats(bill) } : { error: 'scan_no_items' };
   } catch (e) {
     console.error('Reading a bill failed:', (e as Error).name);
     return { error: 'scan_failed' };
@@ -176,6 +176,17 @@ function addsUp(bill: RawBill): boolean | undefined {
   if ([...added, ...taken].includes(undefined)) return false;
   // Discounts are asked for as positive amounts, but do not always come that way.
   return added.reduce((sum: number, a) => sum + a!, 0) - taken.reduce((sum: number, a) => sum + Math.abs(a!), 0) === total;
+}
+
+/**
+ * Receipts often repeat below the total what the prices already include: a table of VAT, or all discounts together.
+ * If the bill comes to its total exactly without some of those, they were repeats. Otherwise nothing is changed.
+ */
+function withoutRepeats(bill: RawBill): RawBill {
+  if (addsUp(bill) !== false) return bill;
+  const { tax, bill_discount, tip } = { tax: '', bill_discount: '', tip: '' };
+  const fewestFirst = [{ tax }, { bill_discount }, { tip }, { tax, bill_discount }, { tax, tip }, { bill_discount, tip }, { tax, bill_discount, tip }];
+  return fewestFirst.map((empty) => ({ ...bill, ...empty })).find((b) => addsUp(b)) ?? bill;
 }
 
 /** The same few items over and over, for a total they do not come to. Real bills repeat an item too, but not like this. */
