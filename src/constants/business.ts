@@ -7,8 +7,8 @@ export const business = {
   name: 'Aryan Kedare',
   address: '',
   /** Whose law the terms follow, such as "Germany". */
-  country: '',
-  email: '',
+  country: 'Ireland',
+  email: 'aryankedare@aryanprojects.live',
   /** Where the Supabase project keeps its data, such as "Frankfurt, Germany". */
   dataLocation: '',
 };

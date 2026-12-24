@@ -77,7 +77,7 @@ export const legalPages = {
         title: 'Your rights',
         text: [
           `You can see and correct your data in the app. Depending on where you live, you can also ask for a copy, ask for it to be deleted or no longer used, or withdraw consent. Write to ${email}.`,
-          'You can complain to the data protection authority where you live.',
+          'You can complain to the data protection authority where you live. In Ireland that is the Data Protection Commission.',
         ],
       },
       {
