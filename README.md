@@ -11,19 +11,20 @@ Shared home management for Android, iPhone and the web. See [docs/plan.md](docs/
 
    ```bash
    npx supabase login
-   npx supabase init
    npx supabase link
-   npx supabase db push
+   npx supabase db push --remote
    ```
 
-   After an update that adds files to `supabase/migrations`, run `npx supabase db push` again. If one changes
+   Without `--remote` it looks for a database on your own computer.
+
+   After an update that adds files to `supabase/migrations`, run `npx supabase db push --remote` again. If one changes
    `supabase/functions`, deploy the function again too, as below.
 
 4. In the dashboard's authentication settings, set the **Site URL** to where the web app runs
    (`http://localhost:8081` for now, your Vercel address later). The links in emails lead there, both for confirming
    an address and for choosing a new password. Set the minimum password length to 8.
-5. Supabase's own email service is only meant for trying things out and sends very few emails. Before others sign up,
-   add an email provider under the authentication settings (**SMTP**).
+5. Supabase's own email service is only meant for trying things out and sends very few emails, only to members of
+   your Supabase team. Before others sign up, add an email provider under the authentication settings (**SMTP**).
 
 ## Turn on bill scanning (optional)
 
@@ -50,7 +51,7 @@ Phones hear about new items on the grocery list and about bills that are due. Wi
 settings still work, and the app says notifications are not set up. Android comes first; the iPhone also needs a paid
 Apple Developer account. Browsers do not get notifications.
 
-`npx supabase db push` already starts the job that sends them: the database looks once a minute who is due a message.
+`npx supabase db push --remote` already starts the job that sends them: the database looks once a minute who is due a message.
 The messages pass through Expo's push service and then Google's or Apple's, so those companies handle the names of
 the items and bills in them.
 
