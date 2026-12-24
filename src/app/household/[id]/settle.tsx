@@ -13,7 +13,7 @@ import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { isDate, localDate, showDate } from '@/lib/dates';
 import { deleteSettlement, getMoney, listSettlements, saveSettlement, type Settlement } from '@/lib/expenses';
-import { compare, formatMoney, parseAmount, suggestRepayments } from '@/lib/money';
+import { amountHelp, compare, formatMoney, parseAmount, suggestRepayments } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
 const blank = () => ({
@@ -131,7 +131,7 @@ export default function SettleUp() {
         label={`Amount (${household.currency})`}
         value={draft.amount}
         onChangeText={(text) => setDraft({ ...draft, amount: text })}
-        error={draft.amount.trim() && !amount ? 'Type an amount like 12.50.' : undefined}
+        error={draft.amount.trim() && !amount ? amountHelp : undefined}
         keyboardType="decimal-pad"
         placeholder="0.00"
       />

@@ -29,9 +29,10 @@ export async function chooseBill(): Promise<PickedBill | null> {
 
 async function shrink(uri: string) {
   const image = await ImageManipulator.manipulate(uri).renderAsync();
-  const tooBig = Math.max(image.width, image.height) > longestSide;
-  const size = image.width >= image.height ? { width: longestSide, height: null } : { width: null, height: longestSide };
-  const final = tooBig ? await ImageManipulator.manipulate(uri).resize(size).renderAsync() : image;
+  const scale = longestSide / Math.max(image.width, image.height);
+  // Both sides are given because the web version cannot work out a missing one.
+  const size = { width: Math.round(image.width * scale), height: Math.round(image.height * scale) };
+  const final = scale < 1 ? await ImageManipulator.manipulate(uri).resize(size).renderAsync() : image;
   return (await final.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 })).uri;
 }
 

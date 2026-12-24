@@ -42,6 +42,9 @@ export function compare(a: Decimal, b: Decimal): -1 | 0 | 1 {
   return difference < 0n ? -1 : difference > 0n ? 1 : 0;
 }
 
+/** Shown when `parseAmount` cannot read what was typed. */
+export const amountHelp = 'Type an amount like 1234.50, with no thousands separator.';
+
 /**
  * Reads what someone typed, with either a point or a comma for decimals. Returns null
  * if it is not a clear amount: "1,234" could be 1234 or 1.234, so it is refused.

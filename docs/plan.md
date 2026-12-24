@@ -18,14 +18,22 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   currency for its bills, chosen by an admin and locked once it has expenses. No conversion, because
   exchange rates would make amounts inexact.
 - **Reports** count a person's share of a bill, not what they paid. Cash paid is shown separately.
-- **Accounts** are nicknames ("HDFC card"), never account numbers.
+- **Accounts** are nicknames ("HDFC card"), never account numbers. By default the people you live with
+  can pick your account when they record something you paid for; you can make an account private. Its
+  name always shows on shared expenses it was used for.
+- **The books outlive membership:** expenses point at a person in the household's books
+  (`household_people`), not at a login. Balances stay correct after someone leaves or deletes their
+  account, and someone who comes back is the same person.
+- **Who can change an expense:** whoever added it, and admins. If two people edit at once, the second
+  save is refused rather than overwriting the first.
+- **Settling up** only records payments people made themselves. The app never moves money.
 
 ## Phases
 
 1. **Households (built):** login, households, admin and member roles, invites, personal currency,
    website, big-screen layout.
-2. **Expenses and splitting:** items, item and bill discounts, tax, tip, payers, paid-from account,
-   bill photos, balances, settling up. Must lock the household currency once expenses exist.
+2. **Expenses and splitting (built):** items, item and bill discounts, tax, tip, several payers,
+   paid-from account, bill photos and PDFs, balances, settling up, household currency lock.
 3. **Restaurant and household bills:** item-level restaurant bills, utilities, categories and
    subcategories, recurring bills.
 4. **Groceries**

@@ -12,7 +12,7 @@ import { isDate, localDate } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { saveExpense, type ExpenseDetail, type Money } from '@/lib/expenses';
 import type { Household } from '@/lib/households';
-import { add, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
+import { add, amountHelp, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
 
 type ItemDraft = { key: string; name: string; price: string; discount: string; people: string[] };
 type PayerDraft = { person: string; amount: string; account: string | null; accountName: string | null };
@@ -222,13 +222,15 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
           </View>
           {peopleChips(item, `Item ${i + 1} shared by`)}
           {items.length > 1 ? (
-            <Button
-              small
-              kind="danger"
-              label="Remove item"
-              accessibilityLabel={`Remove item ${i + 1}`}
-              onPress={() => setItems(items.filter((x) => x.key !== item.key))}
-            />
+            <View style={styles.start}>
+              <Button
+                small
+                kind="danger"
+                label="Remove item"
+                accessibilityLabel={`Remove item ${i + 1}`}
+                onPress={() => setItems(items.filter((x) => x.key !== item.key))}
+              />
+            </View>
           ) : null}
         </View>
       ))}
@@ -286,13 +288,15 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
             reload={reload}
           />
           {payers.length > 1 ? (
-            <Button
-              small
-              kind="danger"
-              label="Remove payer"
-              accessibilityLabel={`Remove payer ${i + 1}`}
-              onPress={() => setPayers(payers.filter((_, x) => x !== i))}
-            />
+            <View style={styles.start}>
+              <Button
+                small
+                kind="danger"
+                label="Remove payer"
+                accessibilityLabel={`Remove payer ${i + 1}`}
+                onPress={() => setPayers(payers.filter((_, x) => x !== i))}
+              />
+            </View>
           ) : null}
         </View>
       ))}
@@ -326,9 +330,9 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
           ))}
           {split.extra.length > 0 ? (
             <ThemedText type="small" themeColor="textSecondary">
-              {`This total does not divide evenly, so what is left over goes to ${split.extra
+              {`This total does not divide evenly. The last bit is paid by ${split.extra
                 .map((p) => (nameOf(p) === 'You' ? 'you' : nameOf(p)))
-                .join(' and ')}. Nothing is rounded away.`}
+                .join(' and ')}, so nothing is rounded away.`}
             </ThemedText>
           ) : null}
         </>
@@ -374,7 +378,7 @@ function AmountField({ label, spoken, value, onChange }: AmountFieldProps) {
         accessibilityLabel={spoken ?? label}
         value={value}
         onChangeText={onChange}
-        error={value.trim() && parseAmount(value) === null ? 'Type an amount like 12.50.' : undefined}
+        error={value.trim() && parseAmount(value) === null ? amountHelp : undefined}
         keyboardType="decimal-pad"
         placeholder="0.00"
       />
@@ -387,6 +391,7 @@ const styles = StyleSheet.create({
   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
   column: { flex: 1, gap: Spacing.three },
   item: { gap: Spacing.three, paddingBottom: Spacing.two },
+  start: { alignItems: 'flex-start' },
   pair: { flexDirection: 'row', gap: Spacing.two },
   amount: { flexGrow: 1, flexShrink: 1 },
   note: { minHeight: 72, paddingTop: 12, textAlignVertical: 'top' },

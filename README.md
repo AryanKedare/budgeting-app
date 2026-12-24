@@ -32,7 +32,7 @@ npm run ios       # needs a simulator or phone
 ## Check
 
 ```bash
-npm test            # access rules, run against the real migrations in a local in-memory Postgres
+npm test            # bill splitting, plus access rules run against the real migrations in an in-memory Postgres
 npm run typecheck
 npm run lint
 ```
