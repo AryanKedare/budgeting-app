@@ -1,25 +1,52 @@
 import { getLocales } from 'expo-localization';
+import { Link } from 'expo-router';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Checkbox } from '@/components/checkbox';
+import { LegalLinks } from '@/components/legal-links';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { legalDate, minimumAge } from '@/constants/business';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
-import { supabase } from '@/lib/supabase';
+import { sendPasswordLink } from '@/lib/account';
+import { emailLink, supabase } from '@/lib/supabase';
+
+type Mode = 'sign-in' | 'create' | 'forgot';
+const words: Record<Mode, { title: string; button: string }> = {
+  'sign-in': { title: 'Sign in', button: 'Sign in' },
+  create: { title: 'Create your account', button: 'Create account' },
+  forgot: { title: 'Forgot your password?', button: 'Email me a link' },
+};
 
 export default function SignIn() {
   const theme = useTheme();
-  const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>('sign-in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [notice, setNotice] = useState<string>();
+  const [oldEnough, setOldEnough] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [notice, setNotice] = useState(
+    emailLink === 'expired' ? 'That link no longer works: it has expired or was already used. Sign in, or ask for a new password.' : undefined,
+  );
   const { run, busy, error } = useAction();
+  const creating = mode === 'create';
+  const forgot = mode === 'forgot';
 
   const submit = () =>
     run(async () => {
       setNotice(undefined);
+      if (forgot) {
+        await sendPasswordLink(email.trim());
+        setMode('sign-in');
+        setNotice(
+          `If ${email.trim()} has an account here, an email is on its way. Its link opens Household in your browser. Choose a new password there, then sign in.`,
+        );
+        return;
+      }
       const credentials = { email: email.trim(), password };
       if (!creating) {
         const result = await supabase.auth.signInWithPassword(credentials);
@@ -28,22 +55,28 @@ export default function SignIn() {
       }
       const result = await supabase.auth.signUp({
         ...credentials,
-        options: { data: { display_name: name.trim(), currency: getLocales()[0]?.currencyCode ?? undefined } },
+        options: {
+          // `terms`: which version was agreed to, along with being old enough.
+          data: { display_name: name.trim(), currency: getLocales()[0]?.currencyCode ?? undefined, terms: legalDate },
+        },
       });
       if (result.error) throw result.error;
       if (!result.data.session) {
-        setCreating(false);
+        setMode('sign-in');
         setNotice('Check your email and open the link to confirm your address. Then sign in here.');
       }
     });
 
-  const ready = email.includes('@') && password.length >= (creating ? 8 : 1) && (!creating || name.trim());
+  const ready = email.includes('@') && (forgot || password.length >= (creating ? 8 : 1)) && (!creating || (name.trim() && oldEnough && agreed));
+  const submitIfReady = () => {
+    if (ready && !busy) void submit();
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
       <Screen centered>
         <ThemedText type="title" role="heading">
-          {creating ? 'Create your account' : 'Sign in'}
+          {words[mode].title}
         </ThemedText>
         {notice ? <ThemedText role="status">{notice}</ThemedText> : null}
         <Card>
@@ -52,35 +85,67 @@ export default function SignIn() {
           ) : null}
           <Field
             label="Email"
+            hint={forgot ? 'We send a link there for choosing a new password.' : undefined}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
             autoComplete="email"
             autoCorrect={false}
             keyboardType="email-address"
+            onSubmitEditing={forgot ? submitIfReady : undefined}
           />
-          <Field
-            label="Password"
-            hint={creating ? 'At least 8 characters.' : undefined}
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete={creating ? 'new-password' : 'current-password'}
-            onSubmitEditing={() => {
-              if (ready && !busy) void submit();
-            }}
-          />
+          {forgot ? null : (
+            <Field
+              label="Password"
+              hint={creating ? 'At least 8 characters.' : undefined}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete={creating ? 'new-password' : 'current-password'}
+              onSubmitEditing={submitIfReady}
+            />
+          )}
+          {creating ? (
+            <View>
+              <Checkbox label={`I am ${minimumAge} or older`} checked={oldEnough} onChange={setOldEnough}>
+                <ThemedText type="small">{`I am ${minimumAge} or older.`}</ThemedText>
+              </Checkbox>
+              <Checkbox label="I agree to the terms of use" checked={agreed} onChange={setAgreed}>
+                <ThemedText type="small">
+                  I agree to the{' '}
+                  <Link href="/legal/terms" style={[styles.link, { color: theme.accent }]}>
+                    terms of use
+                  </Link>
+                  . The{' '}
+                  <Link href="/legal/privacy" style={[styles.link, { color: theme.accent }]}>
+                    privacy policy
+                  </Link>{' '}
+                  says how my data is used.
+                </ThemedText>
+              </Checkbox>
+            </View>
+          ) : null}
           <ErrorText>{error}</ErrorText>
-          <Button label={creating ? 'Create account' : 'Sign in'} onPress={submit} busy={busy} disabled={!ready} />
-          <Button
-            kind="plain"
-            label={creating ? 'I already have an account' : 'Create an account'}
-            onPress={() => setCreating(!creating)}
-            disabled={busy}
-          />
+          <Button label={words[mode].button} onPress={submit} busy={busy} disabled={!ready} />
+          {mode === 'sign-in' ? (
+            <>
+              <Button kind="plain" label="Forgot your password?" onPress={() => setMode('forgot')} disabled={busy} />
+              <Button kind="plain" label="Create an account" onPress={() => setMode('create')} disabled={busy} />
+            </>
+          ) : (
+            <Button
+              kind="plain"
+              label={creating ? 'I already have an account' : 'Back to sign in'}
+              onPress={() => setMode('sign-in')}
+              disabled={busy}
+            />
+          )}
         </Card>
+        <LegalLinks />
       </Screen>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({ link: { textDecorationLine: 'underline' } });

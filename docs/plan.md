@@ -69,6 +69,15 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Sending** is done by the database itself, once a minute, through Expo's push service. That needs no secret key and no
   extra server. Phones that no longer have the app are forgotten, and signing out disconnects the phone.
 - **Settling up** only records payments people made themselves. The app never moves money.
+- **Forgotten passwords** are replaced on the website, also when asked for on a phone: the emailed link opens there.
+  Afterwards other devices are signed out.
+- **Deleting your account** is done in the profile, with your password, and takes effect at once. Private data and
+  households without anybody else go. Shared books keep your name, and the longest-standing member takes over if you
+  were the only admin. The app removes files first; the database refuses to delete an account that still has some.
+- **Accounts are for people of 18 and older.** Signing up asks for that and for agreement to the terms, in boxes that
+  start empty. `minimumAge` in `src/constants/business.ts` sets the age.
+- **Privacy:** what is kept, who gets it and why is in [privacy.md](privacy.md). Nothing tracks people, so the website
+  has a notice about storage instead of choices that would do nothing.
 
 ## Design
 
@@ -87,6 +96,9 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
   `src/constants/palette.ts`, one set per platform; `tests/palette.test.ts` checks that text on them is readable.
+- **Keyboard:** everything on the website can be reached and used with it. What has the focus gets a ring
+  (`src/global.css`), and the first Tab offers to skip the sidebar.
+- **Icon:** a house in two halves: one home, shared.
 
 ## Phases
 
@@ -110,5 +122,8 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
    plus household spending. Charts use the space on big screens.
 7. **Trips and platform design (built; not yet seen on a real iPhone or Android phone):** shared spaces with a last day,
    Apple's design on iPhone and Material 3 on Android.
-8. **Release:** password reset, account deletion, testing on real phones, installable Android build,
-   iPhone build, web hosting.
+8. **Release (partly built):**
+   - Built: password reset, account deletion, privacy, terms, refund, cookie and contact pages, sign-up consents, the
+     storage notice, the app's own icons, and the settings for Android, iPhone and web builds.
+   - Still to do, with your own accounts and the [README](../README.md): business details, Supabase, the web address,
+     the Android and iPhone builds, and testing on real phones.

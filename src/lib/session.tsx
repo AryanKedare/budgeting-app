@@ -3,7 +3,7 @@ import { createContext, use, useCallback, useEffect, useState, type PropsWithChi
 
 import { errorMessage } from '@/lib/errors';
 import { listHouseholds, type HouseholdWithRole } from '@/lib/households';
-import { supabase } from '@/lib/supabase';
+import { emailLink, supabase } from '@/lib/supabase';
 
 type SessionState = {
   session: Session | null;
@@ -12,6 +12,9 @@ type SessionState = {
   households?: HouseholdWithRole[];
   householdsError?: string;
   reloadHouseholds: () => Promise<void>;
+  /** They came from a "forgot password" email, and have yet to choose a new one. */
+  recovering: boolean;
+  finishRecovery: () => void;
 };
 
 const SessionContext = createContext<SessionState | null>(null);
@@ -25,6 +28,7 @@ export function useSession() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(emailLink === 'recovery');
   // Kept with its owner, so a list never shows for a different person.
   const [list, setList] = useState<{ userId: string; households?: HouseholdWithRole[]; error?: string }>();
   const userId = session?.user.id;
@@ -60,7 +64,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   return (
     <SessionContext.Provider
-      value={{ session, loading, households: own?.households, householdsError: own?.error, reloadHouseholds }}>
+      value={{
+        session,
+        loading,
+        households: own?.households,
+        householdsError: own?.error,
+        reloadHouseholds,
+        recovering: recovering && Boolean(session),
+        finishRecovery: () => setRecovering(false),
+      }}>
       {children}
     </SessionContext.Provider>
   );

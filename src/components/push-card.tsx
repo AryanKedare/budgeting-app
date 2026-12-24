@@ -11,7 +11,7 @@ const words: Record<PushStatus, string> = {
   on: 'This phone gets notifications.',
   ask: 'Hear about it when somebody adds to the list or a bill is due. The messages pass through Expo and Google or Apple on their way to your phone.',
   blocked: 'Notifications from this app are turned off in your phone’s settings.',
-  'not-set-up': 'This copy of the app cannot get notifications yet. The README has the steps.',
+  'not-set-up': 'This copy of the app cannot get notifications yet.',
   'not-a-phone': 'Notifications arrive in the app on your phone. What you choose here counts there too.',
 };
 

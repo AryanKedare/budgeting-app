@@ -1,0 +1,79 @@
+# Privacy and compliance notes
+
+The facts behind the public pages in `src/constants/legal.ts`. Check this list before adding a package, a column with
+personal data, or a new company. Last gone through on 24 December 2026. This is not legal advice.
+
+## What is stored, and why
+
+| Data | Why it is needed | Until |
+| --- | --- | --- |
+| Email, password (hashed by Supabase) | signing in | the account is deleted |
+| Name, currency | shown to housemates; default for budgets | the account is deleted; the name stays on shared bills |
+| `terms` in the account's metadata | proof of which terms were agreed to, and of being old enough | the account is deleted |
+| Expenses, payments, lists, stock, prices, notes | what the app is for | somebody deletes them, or the household goes |
+| Ticked-off list items | putting them back | 30 days |
+| Own expenses, categories, budgets | the monthly report | the account is deleted |
+| Account nicknames | "paid from"; long numbers are refused | removed by the owner; the name stays on shared bills |
+| Photos and PDFs of bills | only if attached | removed, or the expense or account goes |
+| When a bill was scanned | the limit of 40 a day | cleared at the next scan after a day |
+| Push address of a phone | only with notifications on | signing out, or the account is deleted |
+
+Not collected: date of birth, phone number, location, contacts, advertising identifiers, usage statistics, crash reports.
+
+## Who receives data
+
+| Company | Gets | When |
+| --- | --- | --- |
+| Supabase | everything stored; sends account emails | always |
+| Vercel | web requests, with internet addresses | on the website |
+| Groq | the photo of a bill | somebody scans it; the screen says so above the buttons |
+| Expo, then Google or Apple | push address, text of the notification | notifications are on |
+
+## Packages in the app
+
+None are for analytics, advertising, social networks or crash reporting. The built website loads nothing from other
+addresses than its own and Supabase's.
+
+| Package | What for | Sends data |
+| --- | --- | --- |
+| `@supabase/supabase-js` | sign-in, database, files | to Supabase |
+| `expo-notifications` | notifications | to Expo, once turned on |
+| `expo-image-picker`, `expo-document-picker`, `expo-image-manipulator` | bills; the photo is made smaller on the phone | no |
+| `expo-sqlite` | keeps the sign-in on the phone | no |
+| `expo-localization`, `expo-crypto`, `expo-constants` | time zone and currency; random ids; project id | no |
+| `expo-web-browser` | opens an attached bill | no |
+| React, React Native, Expo Router, `@expo/ui`, `expo-image`, `expo-symbols` and the rest | the interface | no |
+
+`expo-device` was not used and has been removed. `npm audit` reports three moderate issues, all one flaw in `minimatch`,
+which runs while building and is not in the app. Its suggested fix would go back to an old Expo.
+
+## Phone permissions
+
+Camera and photos, when attaching or scanning; notifications, when turned on. The microphone and drawing over other
+apps are blocked in `app.json`, because packages would otherwise ask for them.
+
+## Consent
+
+- **Signing up:** two boxes, both empty at first: old enough, and the terms. The privacy policy is linked, not "agreed to".
+- **Scanning:** starts only when somebody chooses a photo. Keeping that photo is off unless chosen.
+- **Notifications:** off until turned on, and "Not now" is not asked again.
+- **Storage in the browser:** only the sign-in and two remembered choices, so consent is not needed. The notice says so.
+  Anything that is not necessary must wait for a real choice in `src/components/storage-notice.tsx`.
+- **Children:** accounts are for 18 and older, so there is no consent by parents to collect. The age is what people say
+  it is; it is not checked.
+
+## Emails
+
+Only about the account: confirming the address, a new password, and important changes to the terms. These need no
+unsubscribe link. If a newsletter or offers are ever added, they need separate consent and an unsubscribe link in each.
+
+## What the website claims
+
+Claims have to be true for everybody. There are no reviews, ratings, user counts or awards, and the household on the
+front page is labelled as an example. Two claims were corrected: that everybody hears about the grocery list (only
+phones with notifications on) and that the payments suggested are the fewest possible (few, but not proven the fewest).
+
+## Dark patterns
+
+Checked for: boxes ticked beforehand, refusing being harder than agreeing, hidden costs, hurry, guilt, and leaving being
+hard. Deleting an account takes one page from the profile, says what happens, and asks for no reason.

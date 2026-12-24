@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { LegalLinks } from '@/components/legal-links';
 import { BalanceBars } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, IconTile, Screen } from '@/components/ui';
@@ -12,8 +13,8 @@ const features = [
   ['expenses', 'Split item by item', 'Say who shared what. Discounts, tax and tips follow, and every cent is accounted for.'],
   ['camera', 'Scan the bill', 'Take a photo of a grocery or restaurant bill and check the items instead of typing them.'],
   ['bills', 'Bills that come round again', 'Add rent, Wi-Fi and electricity once. When one is due, record it in a tap or two.'],
-  ['settle', 'Settle up simply', 'See the fewest payments that make everybody even.'],
-  ['groceries', 'Shop from one list', 'Anybody adds what is needed, and everybody hears about it. Compare prices between stores.'],
+  ['settle', 'Settle up simply', 'See who can pay whom so that everybody is even. You pay each other outside the app.'],
+  ['groceries', 'Shop from one list', 'Anybody adds what is needed, and phones with notifications on hear about it. Compare prices between stores.'],
   ['money', 'Keep your own budget', 'Add private expenses and see each month, your part of shared bills included.'],
   ['travel', 'Make room for a trip', 'Split a holiday with whoever comes along. It closes after the last day, and you settle up.'],
 ] as const;
@@ -72,6 +73,7 @@ export default function Welcome() {
           ))}
         </View>
       </Card>
+      <LegalLinks />
     </Screen>
   );
 }

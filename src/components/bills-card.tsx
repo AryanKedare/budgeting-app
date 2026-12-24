@@ -50,7 +50,7 @@ export function BillsCard({ shelf, owner, expense, links, canEdit, reload }: Pro
               accessibilityLabel={`Open bill ${i + 1}`}
               style={styles.preview}
               onPress={() => WebBrowser.openBrowserAsync(url)}>
-              {isPdf ? <Icon name="attachment" color={theme.accent} /> : <Image source={{ uri: url, cacheKey: path }} style={styles.image} contentFit="cover" />}
+              {isPdf ? <Icon name="attachment" color={theme.accent} /> : <Image source={{ uri: url, cacheKey: path }} style={styles.image} contentFit="cover" alt={`Photo of bill ${i + 1}`} />}
               <ThemedText themeColor="accent">{isPdf ? 'Open PDF' : 'Open photo'}</ThemedText>
             </Pressable>
             {canEdit ? (

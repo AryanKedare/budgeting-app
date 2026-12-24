@@ -1,3 +1,22 @@
 :root {
   --font-rounded: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
+
+/* Where the keyboard is. The two colours are the accents in constants/palette.ts. */
+:focus-visible {
+  outline: 3px solid #0b5c7a;
+  outline-offset: 2px;
+}
+[data-ring='inside'] :focus-visible {
+  outline-offset: -4px;
+  border-radius: 22px; /* the card's own corners, which would cut the ring off */
+}
+/* The page itself, after "Skip to the page". Text fields show it with their own border. */
+#main:focus-visible {
+  outline: none;
+}
+@media (prefers-color-scheme: dark) {
+  :focus-visible {
+    outline-color: #7cc8e4;
+  }
+}

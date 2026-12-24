@@ -1,6 +1,8 @@
 /** Plain-language versions of the error codes raised by the database functions. */
 const messages: Record<string, string> = {
   not_signed_in: 'Please sign in again.',
+  wrong_password: 'That password is not right.',
+  files_left: 'Some of your bills could not be removed, so your account is still here. Please try again.',
   not_admin: 'Only a household admin can do that.',
   last_admin: 'This is the only admin. Make someone else an admin first, or delete the household.',
   invalid_invite: 'That invite code is wrong or has expired. Ask an admin for a new one.',
@@ -46,6 +48,10 @@ const messages: Record<string, string> = {
   'Edge Function returned a non-2xx status code': 'Scanning is not available right now. You can still type the items in.',
   'Failed to send a request to the Edge Function':
     'Could not reach the bill reader. Check your connection, or type the items in.',
+  // From Supabase's login.
+  'Invalid login credentials': 'That email or password is not right.',
+  'Email not confirmed': 'Open the link in the email we sent you first, to confirm your address.',
+  'email rate limit exceeded': 'Too many emails have been sent. Please try again in an hour.',
   not_your_payment: 'You can only record payments you made or received, unless you are an admin.',
 };
 

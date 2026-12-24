@@ -1,7 +1,9 @@
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { CurrencyField } from '@/components/currency-field';
 import { confirm } from '@/components/confirm';
+import { LegalLinks } from '@/components/legal-links';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, ErrorText, Field, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
@@ -48,7 +50,9 @@ export default function ProfileScreen() {
             })
           }
         />
+        <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
       </Card>
+      <LegalLinks />
     </Screen>
   );
 }
@@ -106,7 +110,7 @@ function Accounts({ accounts, reload }: { accounts: OwnAccount[]; reload: () => 
     <Card title="Accounts you pay from">
       <ThemedText type="small" themeColor="textSecondary">
         If you share an account, the people you live with can pick it when they record something you paid for. Its name
-        always shows on shared expenses you use it for.
+        always shows on shared expenses you use it for. A new account is shared until you choose “Only me”.
       </ThemedText>
       {accounts.map((a) => (
         <ChipRow key={a.id} label={a.name}>

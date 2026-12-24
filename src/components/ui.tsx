@@ -1,5 +1,5 @@
 import { Link, Stack, type Href } from 'expo-router';
-import { Children, Fragment, isValidElement, useState, type PropsWithChildren, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useId, useState, type PropsWithChildren, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -166,7 +166,7 @@ function List({ children }: PropsWithChildren) {
     );
   }
   return (
-    <View style={[styles.list, { backgroundColor: theme.card }]}>
+    <View {...insideRing} style={[styles.list, { backgroundColor: theme.card }]}>
       {items.map((child, i) => (
         <Fragment key={i}>
           {i > 0 ? (
@@ -178,6 +178,9 @@ function List({ children }: PropsWithChildren) {
     </View>
   );
 }
+
+/** Lists cut off what sticks out, so global.css draws the ring around a focused row inside it. */
+const insideRing = Platform.OS === 'web' && { dataSet: { ring: 'inside' } };
 
 /** Apple starts the line between rows where their text starts. */
 const startsWithPicture = (row: ReactNode) => isValidElement<{ leading?: ReactNode }>(row) && Boolean(row.props.leading);
@@ -381,7 +384,7 @@ export function FieldBox({ label, focused, locked, error, children }: FieldBoxPr
           styles.box,
           {
             backgroundColor: locked ? 'transparent' : theme.field,
-            borderColor: error ? theme.danger : locked ? theme.border : focused ? theme.accent : theme.field,
+            borderColor: error ? theme.danger : locked ? theme.border : focused ? theme.accent : look === 'web' ? theme.outline : theme.field,
           },
         ]}>
         {children}
@@ -402,11 +405,16 @@ export function Field({
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const locked = input.editable === false;
+  const hintId = useId();
+  // Browsers read the hint out with the field this way. Phones have accessibilityHint.
+  const described = Platform.OS === 'web' ? { 'aria-describedby': hint || error ? hintId : undefined, 'aria-invalid': Boolean(error) } : null;
   return (
     <View style={styles.field}>
       <FieldBox label={label} focused={focused} locked={locked} error={Boolean(error)}>
         <TextInput
           accessibilityLabel={label}
+          accessibilityHint={typeof hint === 'string' ? hint : undefined}
+          {...described}
           placeholderTextColor={theme.textSecondary}
           selectionColor={theme.accent}
           onFocus={(e) => {
@@ -421,9 +429,9 @@ export function Field({
           {...input}
         />
       </FieldBox>
-      <ErrorText>{error}</ErrorText>
+      <ErrorText id={hintId}>{error}</ErrorText>
       {hint && !error ? (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText id={hintId} type="small" themeColor="textSecondary">
           {hint}
         </ThemedText>
       ) : null}
@@ -431,10 +439,10 @@ export function Field({
   );
 }
 
-export function ErrorText({ children }: { children?: string }) {
+export function ErrorText({ children, id }: { children?: string; id?: string }) {
   if (!children) return null;
   return (
-    <ThemedText role="alert" type="small" themeColor="danger">
+    <ThemedText id={id} role="alert" type="small" themeColor="danger">
       {children}
     </ThemedText>
   );

@@ -31,15 +31,15 @@ export function BillScanner({ household, currency, hasItems, scanned, attach, on
 
   return (
     <Card title="Scan a bill">
-      {Platform.OS === 'web' ? null : (
-        <Button kind="secondary" icon="camera" label="Take a photo" onPress={() => scan(photographBill)} disabled={busy} />
-      )}
-      <Button kind="secondary" icon="photo" label="Choose a photo" onPress={() => scan(pickPhoto)} busy={busy} />
       <ThemedText type="small" themeColor="textSecondary">
         {busy
           ? 'Reading the bill. This can take a few seconds.'
           : 'The photo is sent to Groq, an AI service, to read the items. It can make mistakes, so check them before saving.'}
       </ThemedText>
+      {Platform.OS === 'web' ? null : (
+        <Button kind="secondary" icon="camera" label="Take a photo" onPress={() => scan(photographBill)} disabled={busy} />
+      )}
+      <Button kind="secondary" icon="photo" label="Choose a photo" onPress={() => scan(pickPhoto)} busy={busy} />
       <ErrorText>{error}</ErrorText>
       {scanned && !busy ? (
         <View aria-live="polite">

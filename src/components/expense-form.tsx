@@ -156,7 +156,7 @@ export function ExpenseForm({ household, money, categories, groceries, me, initi
   };
 
   const [scan, setScan] = useState<{ bill: ScannedBill; photo: PickedBill }>();
-  const [keepPhoto, setKeepPhoto] = useState(true);
+  const [keepPhoto, setKeepPhoto] = useState(false); // only stored if somebody says so
   const fillFromScan = (bill: ScannedBill, photo: PickedBill) => {
     setScan({ bill, photo });
     if (!title.trim()) setTitle(bill.shop);
