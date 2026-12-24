@@ -51,7 +51,8 @@ export const legalPages = {
       {
         title: 'Companies that help run it',
         text: [
-          `Supabase stores the database, sign-ins and bills, in ${place}, and sends emails about your account.`,
+          `Supabase stores the database, sign-ins and bills, in ${place}.`,
+          'Resend delivers the emails about your account. It gets your email address and the email itself.',
           'Vercel delivers this website, and sees your internet address when you visit.',
           'Groq reads a bill when you choose to scan it. It gets that photo and nothing else about you. It may log requests for up to 30 days to look into faults or abuse.',
           'Expo, and then Google or Apple, pass on notifications if you turn them on. They handle the names of the items and bills in them.',

@@ -24,7 +24,8 @@ Not collected: date of birth, phone number, location, contacts, advertising iden
 
 | Company | Gets | When |
 | --- | --- | --- |
-| Supabase | everything stored; sends account emails | always |
+| Supabase | everything stored | always |
+| Resend | email address and text of account emails | an account email is sent |
 | Vercel | web requests, with internet addresses | on the website |
 | Groq | the photo of a bill | somebody scans it; the screen says so above the buttons |
 | Expo, then Google or Apple | push address, text of the notification | notifications are on |
@@ -63,6 +64,8 @@ apps are blocked in `app.json`, because packages would otherwise ask for them.
   it is; it is not checked.
 
 ## Emails
+
+Sent through Resend. Keep its open and click tracking off: the privacy policy says that nothing tracks people.
 
 Only about the account: confirming the address, a new password, and important changes to the terms. These need no
 unsubscribe link. If a newsletter or offers are ever added, they need separate consent and an unsubscribe link in each.
