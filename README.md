@@ -20,8 +20,10 @@ Shared home management for Android, iPhone and the web. See [docs/plan.md](docs/
    `supabase/functions`, deploy the function again too, as below.
 
 4. In the dashboard's authentication settings, set the **Site URL** to where the web app runs
-   (`http://localhost:8081` for now, your Vercel address later). Confirmation emails link there.
-   Set the minimum password length to 8.
+   (`http://localhost:8081` for now, your Vercel address later). The links in emails lead there, both for confirming
+   an address and for choosing a new password. Set the minimum password length to 8.
+5. Supabase's own email service is only meant for trying things out and sends very few emails. Before others sign up,
+   add an email provider under the authentication settings (**SMTP**).
 
 ## Turn on bill scanning (optional)
 
@@ -57,7 +59,6 @@ the items and bills in them.
    ```bash
    npx eas-cli@latest login
    npx eas-cli@latest init
-   npx eas-cli@latest build:configure
    ```
 
 2. Choose a name for the Android app, such as `com.example.household`, and add it to `app.json` as `android.package`.
@@ -98,11 +99,63 @@ npm run ios       # needs a simulator or phone
 ## Check
 
 ```bash
-npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports, trips and colours, plus access rules run against the real migrations in an in-memory Postgres
+npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports, trips and colours, plus access rules and account deletion run against the real migrations in an in-memory Postgres
 npm run typecheck
 npm run lint
 ```
 
-## Host the web version
+## Release
+
+Do these in order. The website comes first, because the apps' emails link to it.
+
+### 1. Fill in who runs it
+
+Fill in every line of `src/constants/business.ts`. Until then the privacy, terms and contact pages say that they are
+drafts. All of it is public, on the website and in this repository. Then read the pages in `src/constants/legal.ts`, and
+have somebody who knows the law where you live check them. [docs/privacy.md](docs/privacy.md) has the facts behind them.
+
+### 2. Put the website online
 
 Import the repository in Vercel and add the two variables from `.env.local`. `vercel.json` has the build settings.
+Then set Supabase's **Site URL** to the address Vercel gives you.
+
+### 3. Android
+
+Follow [Turn on notifications](#turn-on-notifications-optional) up to the build. Without notifications, steps 1, 2, 5
+and 6 are enough. The link it gives installs the app on any Android phone.
+
+### 4. iPhone
+
+Choose a name as for Android, and add it to `app.json` as `ios.bundleIdentifier`. It cannot change later either.
+
+- To see the app in a simulator on a Mac, without paying Apple:
+
+  ```bash
+  npx eas-cli@latest build --platform ios --profile simulator
+  ```
+
+- To install it on real iPhones you need a paid Apple Developer account. Register each phone, then build:
+
+  ```bash
+  npx eas-cli@latest device:create
+  ```
+
+  ```bash
+  npx eas-cli@latest build --platform ios --profile preview
+  ```
+
+### 5. Try it on real phones
+
+- Sign up, open the link in the email, and sign in.
+- Ask for a new password on the phone, choose it in the browser, and sign in with it.
+- Photograph a bill, scan it, and attach it.
+- Add to the grocery list on one phone and get the notification on another.
+- Go through every section in light and dark mode, and with the phone's largest text.
+- Turn on TalkBack or VoiceOver and add an expense.
+- Delete a test account, and check that the others in its household still see the shared bills.
+
+### 6. The stores (optional)
+
+Add the two variables to the `production` environment on expo.dev, then build with `--profile production`. Both stores
+ask for the privacy policy (`/legal/privacy`) and what data is collected, which is in [docs/privacy.md](docs/privacy.md).
+Google also asks for a page about deleting accounts: `/legal/delete-data`.

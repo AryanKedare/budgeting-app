@@ -47,3 +47,7 @@ example
 .agents/skills/expo-sqlite
 .claude/skills/expo-sqlite
 # @generated expo skills end
+
+# Personal editor and assistant settings
+.vscode/
+.claude/
