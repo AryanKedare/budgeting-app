@@ -111,6 +111,9 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   `welcome.web.tsx`.
 - **Movement follows the finger:** `scroll-motion.tsx` ties it to the scroll position, so it stops and goes back with it.
   Nothing fades in or waits to be readable, and with "reduce motion" on, everything stands still.
+- **Signing in has an audience** (`cast.tsx`): the drawings follow the mouse or a finger, read along with the email, shut
+  their eyes for a password (the lamp goes out), turn away from one that is shown, and gasp when it is wrong. They only
+  know which field is in use and how far along it is, never what is typed. Screen readers skip them.
 - **Colour:** one accent. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
   `src/constants/palette.ts`, one set per platform; `tests/palette.test.ts` checks that text on them is readable.

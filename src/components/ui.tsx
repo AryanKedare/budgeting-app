@@ -441,8 +441,15 @@ export function Field({
   style,
   onFocus,
   onBlur,
+  reveal,
   ...input
-}: TextInputProps & { label: string; hint?: ReactNode; error?: string }) {
+}: TextInputProps & {
+  label: string;
+  hint?: ReactNode;
+  error?: string;
+  /** For a password: whether it can be read, and the button at its end that changes that. */
+  reveal?: { shown: boolean; onChange: (shown: boolean) => void };
+}) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const locked = input.editable === false;
@@ -466,9 +473,21 @@ export function Field({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[fieldContent, styles.input, { color: locked ? theme.textSecondary : theme.text }, style]}
+          style={[fieldContent, styles.input, reveal && styles.beforeReveal, { color: locked ? theme.textSecondary : theme.text }, style]}
           {...input}
+          {...(reveal && { secureTextEntry: !reveal.shown })}
         />
+        {reveal ? (
+          <Pressable
+            role="button"
+            accessibilityLabel={reveal.shown ? 'Hide password' : 'Show password'}
+            onPress={() => reveal.onChange(!reveal.shown)}
+            style={(state) => [styles.reveal, { opacity: feedback(state) }]}>
+            <ThemedText type="smallBold" themeColor="accent">
+              {reveal.shown ? 'Hide' : 'Show'}
+            </ThemedText>
+          </Pressable>
+        ) : null}
       </FieldBox>
       <ErrorText id={hintId}>{error}</ErrorText>
       {hint && !error ? (
@@ -692,6 +711,8 @@ const styles = StyleSheet.create({
   box: { borderWidth: look === 'web' ? 1 : 2, borderRadius: Radius.field },
   materialBox: { borderTopLeftRadius: Radius.field, borderTopRightRadius: Radius.field, overflow: 'hidden' },
   materialLabel: { position: 'absolute', top: 8, left: 16, right: 16, zIndex: 1, pointerEvents: 'none' },
+  beforeReveal: { paddingRight: 72 },
+  reveal: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 64, alignItems: 'center', justifyContent: 'center' },
   indicator: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   input: {
     fontSize: look === 'ios' ? 17 : 16,
