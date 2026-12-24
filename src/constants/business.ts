@@ -4,7 +4,7 @@
  */
 export const business = {
   /** The company, or your full name if there is none. */
-  name: '',
+  name: 'Aryan Kedare',
   address: '',
   /** Whose law the terms follow, such as "Germany". */
   country: '',
