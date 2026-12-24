@@ -10,7 +10,7 @@ export const business = {
   country: 'Ireland',
   email: 'aryankedare@aryanprojects.live',
   /** Where the Supabase project keeps its data, such as "Frankfurt, Germany". */
-  dataLocation: '',
+  dataLocation: 'Stockholm, Sweden',
 };
 
 export const businessKnown = Object.values(business).every(Boolean);
