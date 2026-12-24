@@ -64,16 +64,20 @@ the items and bills in them.
    npx eas-cli@latest init
    ```
 
-2. Choose a name for the Android app, such as `com.example.household`, and add it to `app.json` as `android.package`.
-   It cannot change once the app is in the Play Store.
+2. The Android app is called `live.aryanprojects.household` (`android.package` in `app.json`). It cannot change once the
+   app is in the Play Store.
 3. In the [Firebase console](https://console.firebase.google.com), create a project and add an Android app with that
    name. Download `google-services.json`, put it beside `app.json`, and add
    `"googleServicesFile": "./google-services.json"` to the `android` part of `app.json`. This file is not secret.
 4. In Firebase, open **Settings > Service accounts**, generate a private key, and give it to Expo with
    `npx eas-cli@latest credentials` (Android > Google Service Account > push notifications, FCM V1). This file **is**
    secret: keep it out of this folder and delete it afterwards.
-5. The app is built on Expo's computers, which do not see `.env.local`. Add its two values in the project's
-   **Environment variables** on expo.dev, for the `preview` environment.
+5. The app is built on Expo's computers, which do not see `.env.local`. Copy its two values to the `preview` environment:
+
+   ```bash
+   npx eas-cli@latest env:push preview
+   ```
+
 6. Build the app, then open the link it gives you on your phone. Expo Go cannot receive notifications on Android.
 
    ```bash
