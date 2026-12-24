@@ -1,19 +1,22 @@
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountPicker } from '@/components/account-picker';
 import { confirm } from '@/components/confirm';
 import { DateField } from '@/components/date-field';
+import { AmountField } from '@/components/expense-form';
+import { NoHousehold } from '@/components/no-household';
+import { Avatar } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, ErrorText, Field, Loading, Screen } from '@/components/ui';
-import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { Button, Card, Chip, ChipRow, Columns, ErrorText, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
+import { useWide } from '@/hooks/use-wide';
 import { isDate, localDate, showDate } from '@/lib/dates';
 import { deleteSettlement, getMoney, listSettlements, saveSettlement, type Settlement } from '@/lib/expenses';
-import { amountHelp, compare, formatMoney, parseAmount, suggestRepayments } from '@/lib/money';
+import { compare, formatMoney, parseAmount, suggestRepayments } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
 const blank = () => ({
@@ -29,7 +32,7 @@ export default function SettleUp() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const wide = useWide();
   const load = useCallback(async () => {
     const [money, settlements] = await Promise.all([getMoney(id), listSettlements(id)]);
     return { money, settlements };
@@ -39,7 +42,8 @@ export default function SettleUp() {
   const saving = useAction();
   const removing = useAction();
 
-  if (!household || !data) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <Loading />}</Screen>;
+  if (!household) return <NoHousehold reload={reload} />;
+  if (!data) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <Loading />}</Screen>;
 
   const { money, settlements } = data;
   const mine = money.people.find((p) => p.userId === session?.user.id)?.id;
@@ -78,6 +82,7 @@ export default function SettleUp() {
       {suggestions.length === 0 ? <ThemedText themeColor="textSecondary">Everyone is settled up.</ThemedText> : null}
       {suggestions.map((s) => (
         <View key={`${s.from}${s.to}`} style={styles.row}>
+          <Avatar money={money} person={s.from} />
           <ThemedText style={styles.text}>
             {`${nameOf(s.from)} ${s.from === mine ? 'pay' : 'pays'} ${receiver(s.to)} ${show(s.amount)}`}
           </ThemedText>
@@ -127,13 +132,10 @@ export default function SettleUp() {
       {draft.from && draft.to && !allowed ? (
         <ErrorText>You can only record payments you made or received, unless you are an admin.</ErrorText>
       ) : null}
-      <Field
+      <AmountField
         label={`Amount (${household.currency})`}
         value={draft.amount}
-        onChangeText={(text) => setDraft({ ...draft, amount: text })}
-        error={draft.amount.trim() && !amount ? amountHelp : undefined}
-        keyboardType="decimal-pad"
-        placeholder="0.00"
+        onChange={(text) => setDraft({ ...draft, amount: text })}
       />
       <DateField label="Date" value={draft.paidOn} onChange={(paidOn) => setDraft({ ...draft, paidOn })} />
       <AccountPicker
@@ -155,6 +157,7 @@ export default function SettleUp() {
       {settlements.length === 0 ? <ThemedText themeColor="textSecondary">No payments recorded yet.</ThemedText> : null}
       {settlements.map((s) => (
         <View key={s.id} style={styles.row}>
+          <Avatar money={money} person={s.from} />
           <View style={styles.text}>
             <ThemedText>{`${nameOf(s.from)} paid ${receiver(s.to)} ${show(s.amount)}`}</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
@@ -181,22 +184,25 @@ export default function SettleUp() {
   return (
     <Screen onRefresh={reload} narrow={!wide}>
       <ErrorText>{error}</ErrorText>
-      <View style={wide ? styles.columns : styles.stack}>
-        <View style={wide ? styles.column : styles.stack}>
-          {suggested}
-          {wide ? history : null}
-        </View>
-        <View style={wide ? styles.column : styles.stack}>{form}</View>
-        {wide ? null : history}
-      </View>
+      <Columns
+        main={
+          <>
+            {suggested}
+            {wide ? history : null}
+          </>
+        }
+        side={
+          <>
+            {form}
+            {wide ? null : history}
+          </>
+        }
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: Spacing.three },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
-  column: { flex: 1, gap: Spacing.three },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  text: { flexShrink: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  text: { flex: 1 },
 });

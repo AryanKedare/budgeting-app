@@ -32,9 +32,9 @@ export function BillScanner({ household, currency, hasItems, scanned, attach, on
   return (
     <Card title="Scan a bill">
       {Platform.OS === 'web' ? null : (
-        <Button kind="secondary" label="Take a photo" onPress={() => scan(photographBill)} disabled={busy} />
+        <Button kind="secondary" icon="camera" label="Take a photo" onPress={() => scan(photographBill)} disabled={busy} />
       )}
-      <Button kind="secondary" label="Choose a photo" onPress={() => scan(pickPhoto)} busy={busy} />
+      <Button kind="secondary" icon="photo" label="Choose a photo" onPress={() => scan(pickPhoto)} busy={busy} />
       <ThemedText type="small" themeColor="textSecondary">
         {busy
           ? 'Reading the bill. This can take a few seconds.'

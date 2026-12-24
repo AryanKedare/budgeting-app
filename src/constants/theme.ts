@@ -1,63 +1,14 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-    border: '#D5D7DC',
-    accent: '#1F6F54',
-    onAccent: '#ffffff',
-    danger: '#B3261E',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-    border: '#3A3D42',
-    accent: '#7FD1B0',
-    onAccent: '#06281C',
-    danger: '#FFB4AB',
-  },
-} as const;
+import type { Colors } from '@/constants/palette';
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors.light;
+export type Theme = Record<ThemeColor, string>;
 
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+/** The large figures use the platform's rounded face where it has one; everything else is the system font. */
+export const FigureFont = Platform.select({ ios: 'ui-rounded', web: 'var(--font-rounded)' });
 
 export const Spacing = {
   half: 2,
@@ -69,6 +20,9 @@ export const Spacing = {
   six: 64,
 } as const;
 
-/** From this width up, the layout uses a sidebar. */
+export const Radius = { field: 14, card: 22, full: 999 } as const;
+
+/** From this width up, there is room for a sidebar on the web, or two columns on a tablet. */
 export const WideLayoutWidth = 900;
-export const MaxContentWidth = 960;
+export const SidebarWidth = 264;
+export const MaxContentWidth = 1040;

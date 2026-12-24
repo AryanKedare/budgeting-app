@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
@@ -41,43 +41,45 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
-      <Screen>
+      <Screen centered>
         <ThemedText type="title" role="heading">
           {creating ? 'Create your account' : 'Sign in'}
         </ThemedText>
         {notice ? <ThemedText role="status">{notice}</ThemedText> : null}
-        {creating ? (
-          <Field label="Your name" value={name} onChangeText={setName} maxLength={60} autoComplete="name" />
-        ) : null}
-        <Field
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          autoCapitalize="none"
-          autoComplete="email"
-          autoCorrect={false}
-          keyboardType="email-address"
-        />
-        <Field
-          label="Password"
-          hint={creating ? 'At least 8 characters.' : undefined}
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoCapitalize="none"
-          autoComplete={creating ? 'new-password' : 'current-password'}
-          onSubmitEditing={() => {
-            if (ready && !busy) void submit();
-          }}
-        />
-        <ErrorText>{error}</ErrorText>
-        <Button label={creating ? 'Create account' : 'Sign in'} onPress={submit} busy={busy} disabled={!ready} />
-        <Button
-          kind="secondary"
-          label={creating ? 'I already have an account' : 'Create an account'}
-          onPress={() => setCreating(!creating)}
-          disabled={busy}
-        />
+        <Card>
+          {creating ? (
+            <Field label="Your name" value={name} onChangeText={setName} maxLength={60} autoComplete="name" />
+          ) : null}
+          <Field
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            autoCapitalize="none"
+            autoComplete="email"
+            autoCorrect={false}
+            keyboardType="email-address"
+          />
+          <Field
+            label="Password"
+            hint={creating ? 'At least 8 characters.' : undefined}
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete={creating ? 'new-password' : 'current-password'}
+            onSubmitEditing={() => {
+              if (ready && !busy) void submit();
+            }}
+          />
+          <ErrorText>{error}</ErrorText>
+          <Button label={creating ? 'Create account' : 'Sign in'} onPress={submit} busy={busy} disabled={!ready} />
+          <Button
+            kind="plain"
+            label={creating ? 'I already have an account' : 'Create an account'}
+            onPress={() => setCreating(!creating)}
+            disabled={busy}
+          />
+        </Card>
       </Screen>
     </SafeAreaView>
   );

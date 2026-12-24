@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useWindowDimensions } from 'react-native';
 
 import { ExpenseForm } from '@/components/expense-form';
 import { ThemedText } from '@/components/themed-text';
 import { ErrorText, Loading, Screen } from '@/components/ui';
-import { WideLayoutWidth } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
+import { useWide } from '@/hooks/use-wide';
+import { listCategories } from '@/lib/categories';
 import { getExpense, getMoney, type ExpenseDetail } from '@/lib/expenses';
 import { useSession } from '@/lib/session';
 
@@ -14,24 +14,24 @@ export default function EditExpense() {
   const { id, expense: expenseId } = useLocalSearchParams<{ id: string; expense: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const wide = useWide();
   // Keep the version first opened: if somebody else saves meanwhile, ours must be refused.
   const [opened, setOpened] = useState<ExpenseDetail | null>();
   const load = useCallback(async () => {
-    const [expense, money] = await Promise.all([getExpense(expenseId), getMoney(id)]);
+    const [expense, money, categories] = await Promise.all([getExpense(expenseId), getMoney(id), listCategories(id)]);
     setOpened((first) => (first === undefined ? expense : first));
-    return money;
+    return { money, categories };
   }, [id, expenseId]);
-  const { data: money, error, reload } = useLoader(load);
+  const { data, error, reload } = useLoader(load);
 
   return (
     <Screen narrow={!wide}>
       <ErrorText>{error}</ErrorText>
       {opened === null ? <ThemedText>This expense has been deleted.</ThemedText> : null}
-      {household && money && opened ? (
+      {household && data && opened ? (
         <ExpenseForm
           household={household}
-          money={money}
+          {...data}
           me={session?.user.id}
           initial={opened}
           reload={reload}

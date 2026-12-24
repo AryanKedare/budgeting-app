@@ -1,20 +1,24 @@
 import { randomUUID } from 'expo-crypto';
 import { useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AccountPicker } from '@/components/account-picker';
 import { BillScanner } from '@/components/bill-scanner';
+import { CategoryPicker } from '@/components/category-picker';
 import { DateField } from '@/components/date-field';
+import { ShareList } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, ErrorText, Field, Line } from '@/components/ui';
-import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Line } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { uploadBill, type PickedBill } from '@/lib/bills';
+import { findCategory, type Category } from '@/lib/categories';
 import { isDate, localDate } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { saveExpense, type ExpenseDetail, type Money } from '@/lib/expenses';
 import type { Household } from '@/lib/households';
 import { add, amountHelp, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
+import type { RecurringBill } from '@/lib/recurring';
 import type { ScannedBill } from '@/lib/scan';
 
 type ItemDraft = { key: string; name: string; price: string; discount: string; people: string[] };
@@ -23,8 +27,11 @@ type PayerDraft = { person: string; amount: string; account: string | null; acco
 type Props = {
   household: Household;
   money: Money;
+  categories: Category[];
   me?: string;
   initial?: ExpenseDetail;
+  /** The recurring bill a new expense pays. */
+  bill?: RecurringBill;
   reload: () => Promise<void>;
   /** `photoFailed`: the expense is saved, but its scanned photo could not be attached. */
   onSaved: (id: string, photoFailed: boolean) => void;
@@ -36,8 +43,7 @@ const optional = (typed: string) => (typed.trim() ? parseAmount(typed) : '0');
 /** Shows a saved amount for editing, leaving zero blank. */
 const editable = (amount: string) => (isZero(amount) ? '' : amount);
 
-export function ExpenseForm({ household, money, me, initial, reload, onSaved }: Props) {
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+export function ExpenseForm({ household, money, categories, me, initial, bill, reload, onSaved }: Props) {
   const { run, busy, error } = useAction();
   // Fixed for the life of the form, so tapping Save again after a lost reply cannot add a copy.
   const [id] = useState(() => initial?.id ?? randomUUID());
@@ -53,12 +59,21 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
   };
   const show = (amount: string) => formatMoney(amount, household.currency);
 
-  const newItem = (): ItemDraft => ({ key: randomUUID(), name: '', price: '', discount: '', people: everyone });
-  const [title, setTitle] = useState(initial?.title ?? '');
+  // What a recurring bill says, leaving out anybody who has moved out since.
+  const billPeople = bill?.people.filter((p) => everyone.includes(p)) ?? [];
+  const sharers = billPeople.length > 0 ? billPeople : everyone;
+  const billPayer = money.people.find((p) => p.id === bill?.payer && p.active);
+  const billAccount = money.accounts.find((a) => a.id === bill?.account && a.ownerId === billPayer?.userId);
+
+  const newItem = (): ItemDraft => ({ key: randomUUID(), name: '', price: '', discount: '', people: sharers });
+  const [title, setTitle] = useState(initial?.title ?? bill?.title ?? '');
+  const [category, setCategory] = useState(initial?.category ?? bill?.category ?? null);
   const [date, setDate] = useState(() => initial?.spent_on ?? localDate());
   const [note, setNote] = useState(initial?.note ?? '');
   const [items, setItems] = useState<ItemDraft[]>(
-    () => initial?.items.map((i) => ({ ...i, key: randomUUID(), discount: editable(i.discount) })) ?? [newItem()],
+    () => initial?.items.map((i) => ({ ...i, key: randomUUID(), discount: editable(i.discount) })) ?? [
+        { ...newItem(), price: bill?.amount ?? '' },
+      ],
   );
   const [itemized, setItemized] = useState(
     Boolean(
@@ -75,7 +90,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
       amount: p.amount,
       account: p.account,
       accountName: p.account_name,
-    })) ?? [{ person: mine, amount: '', account: null, accountName: null }],
+    })) ?? [{ person: billPayer?.id ?? mine, amount: '', account: billAccount?.id ?? null, accountName: null }],
   );
 
   const [scan, setScan] = useState<{ bill: ScannedBill; photo: PickedBill }>();
@@ -93,6 +108,14 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
 
   const changeItem = (key: string, change: Partial<ItemDraft>) =>
     setItems(items.map((i) => (i.key === key ? { ...i, ...change } : i)));
+  const chooseCategory = (next: string | null) => {
+    setCategory(next);
+    // Groceries and restaurants usually have items, so open the list while nothing is filled in yet.
+    const only = items.length === 1 ? items[0] : undefined;
+    if (!initial && !bill && only && !only.name.trim() && !only.price.trim()) {
+      setItemized(Boolean(findCategory(categories, next)?.group.itemized));
+    }
+  };
   const changePayer = (index: number, change: Partial<PayerDraft>) =>
     setPayers(payers.map((p, i) => (i === index ? { ...p, ...change } : p)));
 
@@ -145,6 +168,8 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
         id,
         {
           title: title.trim(),
+          category,
+          ...(bill && { recurring: bill.id, due: bill.next_due }),
           spent_on: date,
           note: note.trim(),
           bill_discount: amounts.billDiscount!,
@@ -191,7 +216,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
     </ChipRow>
   );
 
-  const scanner = initial ? null : (
+  const scanner = initial || bill ? null : (
     <BillScanner
       household={household.id}
       currency={household.currency}
@@ -212,6 +237,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
             label={`Amount (${household.currency})`}
             value={items[0].price}
             onChange={(price) => changeItem(items[0].key, { price })}
+            hint={bill && !bill.amount && bill.last ? `Last time it was ${show(bill.last.total)}.` : undefined}
           />
           {peopleChips(items[0], 'Split equally between')}
           <Button
@@ -224,6 +250,13 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
           />
         </>
       )}
+      <CategoryPicker
+        household={household.id}
+        categories={categories}
+        value={category}
+        onChange={chooseCategory}
+        reload={reload}
+      />
       <DateField label="Date" value={date} onChange={setDate} />
     </Card>
   );
@@ -266,7 +299,17 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
           ) : null}
         </View>
       ))}
-      <Button kind="secondary" label="Add item" onPress={() => setItems([...items, newItem()])} />
+      <Button kind="secondary" icon="add" label="Add item" onPress={() => setItems([...items, newItem()])} />
+      {items.length === 1 ? (
+        <Button
+          kind="plain"
+          label="Enter one amount instead"
+          onPress={() => {
+            changeItem(items[0].key, { discount: '' });
+            setItemized(false);
+          }}
+        />
+      ) : null}
     </Card>
   ) : null;
 
@@ -361,9 +404,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
       {split ? (
         <>
           <Line strong label="Total" value={show(split.total)} />
-          {split.shares.map((s) => (
-            <Line key={s.person} label={nameOf(s.person)} value={show(s.amount)} />
-          ))}
+          <ShareList money={money} shares={split.shares} nameOf={nameOf} show={show} />
           {split.extra.length > 0 ? (
             <ThemedText type="small" themeColor="textSecondary">
               {`This total does not divide evenly. The last bit is paid by ${split.extra
@@ -392,39 +433,41 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
     </Card>
   );
 
-  return wide ? (
-    <View style={styles.columns}>
-      <View style={styles.column}>
-        {scanner}
-        {details}
-        {itemCards}
-        {extras}
-      </View>
-      <View style={styles.column}>
-        {paidBy}
-        {summary}
-      </View>
-    </View>
-  ) : (
-    <View style={styles.stack}>
-      {scanner}
-      {details}
-      {itemCards}
-      {extras}
-      {paidBy}
-      {summary}
-    </View>
+  return (
+    <Columns
+      main={
+        <>
+          {scanner}
+          {details}
+          {itemCards}
+          {extras}
+        </>
+      }
+      side={
+        <>
+          {paidBy}
+          {summary}
+        </>
+      }
+    />
   );
 }
 
-type AmountFieldProps = { label: string; spoken?: string; value: string; onChange: (typed: string) => void };
+type AmountFieldProps = {
+  label: string;
+  spoken?: string;
+  hint?: string;
+  value: string;
+  onChange: (typed: string) => void;
+};
 
-function AmountField({ label, spoken, value, onChange }: AmountFieldProps) {
+export function AmountField({ label, spoken, hint, value, onChange }: AmountFieldProps) {
   return (
     <View style={styles.amount}>
       <Field
         label={label}
         accessibilityLabel={spoken ?? label}
+        hint={hint}
         value={value}
         onChangeText={onChange}
         error={value.trim() && parseAmount(value) === null ? amountHelp : undefined}
@@ -436,9 +479,6 @@ function AmountField({ label, spoken, value, onChange }: AmountFieldProps) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: Spacing.three },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
-  column: { flex: 1, gap: Spacing.three },
   item: { gap: Spacing.three, paddingBottom: Spacing.two },
   start: { alignItems: 'flex-start' },
   pair: { flexDirection: 'row', gap: Spacing.two },

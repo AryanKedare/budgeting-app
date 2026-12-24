@@ -6,7 +6,13 @@ import { supabase } from '@/lib/supabase';
 export type Person = { id: string; userId: string | null; name: string; active: boolean; balance: Decimal };
 export type Account = { id: string; ownerId: string; name: string };
 export type OwnAccount = { id: string; name: string; shared: boolean };
-export type Money = { people: Person[]; accounts: Account[]; currencyLocked: boolean };
+export type Money = {
+  people: Person[];
+  accounts: Account[];
+  currencyLocked: boolean;
+  /** Everybody's ids in the order they joined, which gives each person their colour. */
+  seats: string[];
+};
 
 export type Item = { name: string; price: Decimal; discount: Decimal; people: string[] };
 export type Payer = { person: string; amount: Decimal; account: string | null; account_name: string | null };
@@ -14,6 +20,7 @@ export type Share = { person: string; amount: Decimal };
 
 export type ExpenseInput = {
   title: string;
+  category: string | null;
   spent_on: string;
   note: string;
   bill_discount: Decimal;
@@ -23,6 +30,8 @@ export type ExpenseInput = {
   payers: Payer[];
   shares: Share[];
 };
+/** Set when an expense pays a recurring bill, so that the bill moves on to its next date. */
+export type PaysBill = { recurring: string; due: string };
 export type ExpenseDetail = ExpenseInput & {
   id: string;
   version: number;
@@ -33,6 +42,7 @@ export type ExpenseDetail = ExpenseInput & {
 export type ExpenseSummary = {
   id: string;
   title: string;
+  category: string | null;
   spent_on: string;
   total: Decimal;
   payers: string[];
@@ -54,14 +64,22 @@ export const pageSize = 50;
 export const getMoney = (household: string) =>
   unwrap<Money>(supabase.rpc('household_money', { target_household: household }));
 
-export const listExpenses = (household: string, skip = 0) =>
-  unwrap<ExpenseSummary[]>(supabase.rpc('household_expenses', { target_household: household, skip }));
+/** A group's id as the category includes everything inside that group. */
+export const listExpenses = (household: string, category: string | null, skip = 0) =>
+  unwrap<ExpenseSummary[]>(
+    supabase.rpc('household_expenses', { target_household: household, skip, in_category: category }),
+  );
 
 export const getExpense = (id: string) =>
   unwrap<ExpenseDetail | null>(supabase.rpc('expense_detail', { target_expense: id }));
 
 /** `version` is the one being edited, or null for a new expense. */
-export const saveExpense = (household: string, id: string, expense: ExpenseInput, version: number | null) =>
+export const saveExpense = (
+  household: string,
+  id: string,
+  expense: ExpenseInput & Partial<PaysBill>,
+  version: number | null,
+) =>
   unwrap<number>(
     supabase.rpc('save_expense', { target_household: household, expense_id: id, expense, expected_version: version }),
   );

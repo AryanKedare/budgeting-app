@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { CurrencyField } from '@/components/currency-field';
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { createHousehold, getProfile } from '@/lib/households';
@@ -25,21 +25,23 @@ export default function NewHousehold() {
 
   return (
     <Screen>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Flat 4" maxLength={60} autoFocus />
-      <CurrencyField
-        label="Shared currency"
-        hint="Used for this household's bills. Your own currency stays in your profile."
-        value={currency}
-        onChange={setCurrency}
-      />
-      <Field label="Time zone" value={timezone} editable={false} />
-      <ErrorText>{error}</ErrorText>
-      <Button
-        label="Create household"
-        onPress={create}
-        busy={busy}
-        disabled={!name.trim() || !/^[A-Z]{3}$/.test(currency)}
-      />
+      <Card>
+        <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Flat 4" maxLength={60} autoFocus />
+        <CurrencyField
+          label="Shared currency"
+          hint="Used for this household's bills. Your own currency stays in your profile."
+          value={currency}
+          onChange={setCurrency}
+        />
+        <Field label="Time zone" value={timezone} editable={false} />
+        <ErrorText>{error}</ErrorText>
+        <Button
+          label="Create household"
+          onPress={create}
+          busy={busy}
+          disabled={!name.trim() || !/^[A-Z]{3}$/.test(currency)}
+        />
+      </Card>
     </Screen>
   );
 }

@@ -16,6 +16,8 @@ Shared home management for Android, iPhone and the web. See [docs/plan.md](docs/
    npx supabase db push
    ```
 
+   After an update that adds files to `supabase/migrations`, run `npx supabase db push` again.
+
 4. In the dashboard's authentication settings, set the **Site URL** to where the web app runs
    (`http://localhost:8081` for now, your Vercel address later). Confirmation emails link there.
    Set the minimum password length to 8.
@@ -51,7 +53,7 @@ npm run ios       # needs a simulator or phone
 ## Check
 
 ```bash
-npm test            # bill splitting and scanning, plus access rules run against the real migrations in an in-memory Postgres
+npm test            # bill splitting, scanning, due dates and colours, plus access rules run against the real migrations in an in-memory Postgres
 npm run typecheck
 npm run lint
 ```

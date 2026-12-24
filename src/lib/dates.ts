@@ -13,7 +13,17 @@ export function isDate(text: string): boolean {
   return year >= 1970 && d.getMonth() === month - 1 && d.getDate() === day;
 }
 
-export function showDate(date: string): string {
+/** "December 2026", for a date in that month. */
+export function showMonth(date: string): string {
+  const [year, month] = date.split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
+
+export function showDate(date: string, withYear = true): string {
   const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    ...(withYear && { year: 'numeric' }),
+  });
 }

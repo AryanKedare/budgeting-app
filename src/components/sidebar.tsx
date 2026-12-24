@@ -1,56 +1,94 @@
 import { Link, usePathname, type Href } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { SidebarWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSession } from '@/lib/session';
 
-/** Navigation that stays on screen on tablets and computers. */
+type Section = { href: Href; label: string; icon: IconName; isCurrent: (path: string) => boolean };
+
+/** The parts of a household, shared by the web's sidebar and its phone-sized tab bar. */
+export function sectionsOf(household: string): Section[] {
+  const home = `/household/${household}` as const;
+  return [
+    {
+      href: home,
+      label: 'Expenses',
+      icon: 'expenses',
+      isCurrent: (path) => path === home || path === `${home}/add` || path.startsWith(`${home}/expense`),
+    },
+    { href: `${home}/bills`, label: 'Bills', icon: 'bills', isCurrent: (path) => path.startsWith(`${home}/bills`) },
+    { href: `${home}/settle`, label: 'Settle up', icon: 'settle', isCurrent: (path) => path === `${home}/settle` },
+    { href: `${home}/settings`, label: 'Household', icon: 'home', isCurrent: (path) => path.startsWith(`${home}/settings`) },
+  ];
+}
+
+/** Stays on screen in a big browser window. The household you are in opens to show its parts. */
 export function Sidebar() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
+  const path = usePathname();
   const { households } = useSession();
   return (
     <ScrollView
       role="navigation"
-      style={[styles.bar, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + Spacing.four }]}>
+      aria-label="Main"
+      style={[styles.bar, { backgroundColor: theme.card }]}
+      contentContainerStyle={styles.content}>
       <ThemedText type="subtitle" style={styles.heading}>
         Household
       </ThemedText>
-      <Item href="/" label="All households" />
+      <Item href="/" label="All households" icon="households" current={path === '/'} />
+      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.group}>
+        Your households
+      </ThemedText>
+      {households?.map((h) => {
+        const open = path === `/household/${h.id}` || path.startsWith(`/household/${h.id}/`);
+        return (
+          <View key={h.id}>
+            <Item href={`/household/${h.id}`} label={h.name} icon="home" bold={open} />
+            {open
+              ? sectionsOf(h.id).map((s) => (
+                  <Item key={s.label} inside href={s.href} label={s.label} icon={s.icon} current={s.isCurrent(path)} />
+                ))
+              : null}
+          </View>
+        );
+      })}
+      <Item href="/household/new" label="New household" icon="add" current={path === '/household/new'} />
+      <Item href="/household/join" label="Join with a code" icon="join" current={path === '/household/join'} />
       <View style={[styles.line, { backgroundColor: theme.border }]} />
-      {households?.map((h) => <Item key={h.id} href={`/household/${h.id}`} label={h.name} />)}
-      <Item href="/household/new" label="+ New household" />
-      <Item href="/household/join" label="+ Join with a code" />
-      <View style={[styles.line, { backgroundColor: theme.border }]} />
-      <Item href="/profile" label="Your profile" />
+      <Item href="/profile" label="Your profile" icon="profile" current={path === '/profile'} />
     </ScrollView>
   );
 }
 
-function Item({ href, label }: { href: Href; label: string }) {
+type ItemProps = { href: Href; label: string; icon: IconName; current?: boolean; bold?: boolean; inside?: boolean };
+
+function Item({ href, label, icon, current, bold, inside }: ItemProps) {
   const theme = useTheme();
-  const path = usePathname();
-  // A household stays highlighted on the pages inside it.
-  const active = path === href || (/^\/household\/[0-9a-f-]{36}$/.test(String(href)) && path.startsWith(`${href}/`));
+  const color = current ? theme.onSoft : theme.text;
   return (
-    <Link
-      href={href}
-      dismissTo
-      aria-current={active ? 'page' : undefined}
-      style={[styles.item, { color: theme.text }, active && { backgroundColor: theme.backgroundSelected, fontWeight: 700 }]}>
-      {label}
+    <Link href={href} dismissTo aria-current={current ? 'page' : undefined} style={styles.link}>
+      <View style={[styles.item, inside && styles.inside, current && { backgroundColor: theme.soft }]}>
+        <Icon name={icon} size={20} color={current ? theme.onSoft : theme.textSecondary} />
+        <ThemedText numberOfLines={1} type={current || bold ? 'strong' : 'default'} style={[styles.label, { color }]}>
+          {label}
+        </ThemedText>
+      </View>
     </Link>
   );
 }
 
 const styles = StyleSheet.create({
-  bar: { width: 260, flexGrow: 0, borderRightWidth: 1 },
-  content: { padding: Spacing.three, gap: Spacing.one },
-  heading: { paddingHorizontal: 12, paddingBottom: Spacing.two },
-  item: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 10, fontSize: 16, lineHeight: 22, overflow: 'hidden' },
-  line: { height: 1, marginVertical: Spacing.two },
+  bar: { width: SidebarWidth, flexGrow: 0, flexShrink: 0 },
+  content: { padding: 12, paddingTop: 20, gap: Spacing.half },
+  heading: { paddingHorizontal: 12, paddingBottom: Spacing.three },
+  group: { paddingHorizontal: 12, paddingTop: Spacing.three, paddingBottom: Spacing.one },
+  link: { display: 'flex', borderRadius: 12 },
+  item: { flex: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  inside: { marginLeft: 20 },
+  label: { flexShrink: 1 },
+  line: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
 });

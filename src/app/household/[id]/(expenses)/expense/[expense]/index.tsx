@@ -2,15 +2,20 @@ import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { confirm } from '@/components/confirm';
+import { Icon } from '@/components/icon';
+import { ShareList } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Line, Loading, Screen } from '@/components/ui';
-import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { Button, Card, Columns, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
+import { useTheme } from '@/hooks/use-theme';
+import { useWide } from '@/hooks/use-wide';
 import { billLinks, chooseBill, photographBill, removeBill, uploadBill, type PickedBill } from '@/lib/bills';
+import { findCategory, listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { deleteExpense, getExpense, getMoney } from '@/lib/expenses';
 import { compare, formatMoney } from '@/lib/money';
@@ -20,16 +25,16 @@ export default function ExpenseScreen() {
   const { id, expense: expenseId, photo } = useLocalSearchParams<{ id: string; expense: string; photo?: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const wide = useWide();
   const load = useCallback(async () => {
-    const [expense, money] = await Promise.all([getExpense(expenseId), getMoney(id)]);
-    return { expense, money, links: await billLinks(expense?.files ?? []) };
+    const [expense, money, categories] = await Promise.all([getExpense(expenseId), getMoney(id), listCategories(id)]);
+    return { expense, money, categories, links: await billLinks(expense?.files ?? []) };
   }, [id, expenseId]);
   const { data, error, reload } = useLoader(load);
   const deleting = useAction();
 
   if (!household || !data) return <Screen>{error ? <ErrorText>{error}</ErrorText> : <Loading />}</Screen>;
-  const { expense, money, links } = data;
+  const { expense, money, categories, links } = data;
   if (!expense) {
     return (
       <Screen>
@@ -66,12 +71,17 @@ export default function ExpenseScreen() {
     });
   };
 
+  const category = findCategory(categories, expense.category)?.fullName;
   const bill = (
-    <Card title={show(expense.total)}>
-      <ThemedText themeColor="textSecondary">
-        {showDate(expense.spent_on)}
-        {addedBy ? ` · added by ${addedBy.userId === me ? 'you' : addedBy.name}` : ''}
-      </ThemedText>
+    <Card>
+      <View>
+        <ThemedText type="figure">{show(expense.total)}</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          {showDate(expense.spent_on)}
+          {addedBy ? ` · added by ${addedBy.userId === me ? 'you' : addedBy.name}` : ''}
+        </ThemedText>
+        {category ? <ThemedText themeColor="textSecondary">{category}</ThemedText> : null}
+      </View>
       {expense.items.map((item, i) => (
         <View key={i}>
           <Line label={item.name} value={show(item.price)} />
@@ -100,9 +110,7 @@ export default function ExpenseScreen() {
         ))}
       </Card>
       <Card title="Split">
-        {expense.shares.map((s) => (
-          <Line key={s.person} label={nameOf(s.person)} value={show(s.amount)} />
-        ))}
+        <ShareList money={money} shares={expense.shares} nameOf={nameOf} show={show} />
       </Card>
     </>
   );
@@ -124,19 +132,23 @@ export default function ExpenseScreen() {
       <Stack.Screen options={{ title: expense.title }} />
       <ErrorText>{error}</ErrorText>
       {photo === 'failed' && expense.files.length === 0 ? (
-        <ErrorText>The expense is saved, but its photo could not be attached. You can add it under Bills.</ErrorText>
+        <ErrorText>The expense is saved, but its photo could not be attached. You can add it under Attached bills.</ErrorText>
       ) : null}
-      <View style={wide ? styles.columns : styles.stack}>
-        <View style={wide ? styles.column : styles.stack}>
-          {bill}
-          {wide ? buttons : null}
-        </View>
-        <View style={wide ? styles.column : styles.stack}>
-          {who}
-          <Bills household={id} expense={expense.id} links={links} canEdit={canEdit} reload={reload} />
-        </View>
-        {wide ? null : buttons}
-      </View>
+      <Columns
+        main={
+          <>
+            {bill}
+            {wide ? buttons : null}
+          </>
+        }
+        side={
+          <>
+            {who}
+            <Bills household={id} expense={expense.id} links={links} canEdit={canEdit} reload={reload} />
+            {wide ? null : buttons}
+          </>
+        }
+      />
     </Screen>
   );
 }
@@ -150,6 +162,7 @@ type BillsProps = {
 };
 
 function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
+  const theme = useTheme();
   const { run, busy, error } = useAction();
   const attach = (pick: () => Promise<PickedBill | null>) =>
     run(async () => {
@@ -168,7 +181,7 @@ function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
 
   if (!canEdit && links.length === 0) return null;
   return (
-    <Card title="Bills">
+    <Card title="Attached bills">
       {links.map(({ path, url }, i) => {
         const isPdf = path.endsWith('.pdf');
         return (
@@ -178,7 +191,7 @@ function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
               accessibilityLabel={`Open bill ${i + 1}`}
               style={styles.preview}
               onPress={() => WebBrowser.openBrowserAsync(url)}>
-              {isPdf ? null : <Image source={{ uri: url, cacheKey: path }} style={styles.image} contentFit="cover" />}
+              {isPdf ? <Icon name="attachment" color={theme.accent} /> : <Image source={{ uri: url, cacheKey: path }} style={styles.image} contentFit="cover" />}
               <ThemedText themeColor="accent">{isPdf ? 'Open PDF' : 'Open photo'}</ThemedText>
             </Pressable>
             {canEdit ? (
@@ -195,10 +208,10 @@ function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
         );
       })}
       {canEdit && Platform.OS !== 'web' ? (
-        <Button kind="secondary" label="Take a photo" onPress={() => attach(photographBill)} disabled={busy} />
+        <Button kind="secondary" icon="camera" label="Take a photo" onPress={() => attach(photographBill)} disabled={busy} />
       ) : null}
       {canEdit ? (
-        <Button kind="secondary" label="Attach a photo or PDF" onPress={() => attach(chooseBill)} busy={busy} />
+        <Button kind="secondary" icon="attachment" label="Attach a photo or PDF" onPress={() => attach(chooseBill)} busy={busy} />
       ) : null}
       <ErrorText>{error}</ErrorText>
     </Card>
@@ -206,10 +219,7 @@ function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: Spacing.three },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three },
-  column: { flex: 1, gap: Spacing.three },
   file: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   preview: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 48, flexShrink: 1 },
-  image: { width: 64, height: 64, borderRadius: 8 },
+  image: { width: 64, height: 64, borderRadius: 12 },
 });

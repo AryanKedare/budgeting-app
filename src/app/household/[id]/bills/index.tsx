@@ -1,0 +1,87 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { isIcon } from '@/components/icon';
+import { NoHousehold } from '@/components/no-household';
+import { Button, Card, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useLoader } from '@/hooks/use-loader';
+import { findCategory, listCategories } from '@/lib/categories';
+import { localDate } from '@/lib/dates';
+import { formatMoney } from '@/lib/money';
+import { listBills, type RecurringBill } from '@/lib/recurring';
+import { describeDue, describeSchedule } from '@/lib/schedule';
+import { useSession } from '@/lib/session';
+
+export default function Bills() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const household = useSession().households?.find((h) => h.id === id);
+  const load = useCallback(async () => {
+    const [bills, categories] = await Promise.all([listBills(id), listCategories(id)]);
+    return { bills, categories };
+  }, [id]);
+  const { data, error, reload } = useLoader(load);
+  if (!household) return <NoHousehold reload={reload} />;
+
+  const today = localDate();
+  const due = data?.bills.filter((b) => b.next_due <= today) ?? [];
+  const later = data?.bills.filter((b) => b.next_due > today) ?? [];
+  const add = { label: 'Add bill', icon: 'add', onPress: () => router.push(`/household/${id}/bills/add`) } as const;
+
+  const row = (bill: RecurringBill) => {
+    const icon = findCategory(data?.categories ?? [], bill.category)?.icon;
+    const show = (amount: string) => formatMoney(amount, household.currency);
+    return (
+      <Row
+        key={bill.id}
+        leading={<IconTile name={isIcon(icon) ? icon : 'bills'} />}
+        title={bill.title}
+        subtitle={`${describeDue(bill.next_due, today)} · ${describeSchedule(bill).toLowerCase()}`}
+        value={bill.amount ? show(bill.amount) : 'Varies'}
+        note={!bill.amount && bill.last ? `last time ${show(bill.last.total)}` : undefined}
+        href={`/household/${id}/bills/${bill.id}`}
+      />
+    );
+  };
+
+  return (
+    <Screen onRefresh={reload} action={data?.bills.length ? add : undefined}>
+      <ErrorText>{error}</ErrorText>
+      {!data && !error ? <Loading /> : null}
+      {data?.bills.length === 0 ? (
+        <Empty icon="bills" title="No recurring bills yet" action={add}>
+          Add rent, Wi-Fi or electricity once. When one is due it waits here, and recording it takes a tap or two.
+        </Empty>
+      ) : null}
+      {due.length > 0 ? (
+        <Card title="Due now" list>
+          {due.map((bill) => (
+            <View key={bill.id}>
+              {row(bill)}
+              <View style={styles.record}>
+                <Button
+                  small
+                  kind="secondary"
+                  label="Record payment"
+                  accessibilityLabel={`Record payment for ${bill.title}`}
+                  onPress={() => router.push(`/household/${id}/add?bill=${bill.id}`, { withAnchor: true })}
+                />
+              </View>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+      {later.length > 0 ? (
+        <Card title="Coming up" list>
+          {later.map(row)}
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  // In line with the text of the row above.
+  record: { flexDirection: 'row', paddingLeft: 68, paddingRight: Spacing.three, paddingBottom: 12 },
+});

@@ -1,0 +1,58 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { useWindowDimensions } from 'react-native';
+
+type Names = Extract<SymbolViewProps['name'], object>;
+type Material = NonNullable<Names['android']>;
+const symbol = (ios: NonNullable<Names['ios']>, material: Material): Names => ({ ios, android: material, web: material });
+
+/** Apple's symbols on iPhone, Google's everywhere else. */
+const symbols = {
+  add: symbol('plus', 'add'),
+  back: symbol('chevron.backward', 'arrow_back'),
+  bills: symbol('calendar', 'event_repeat'),
+  camera: symbol('camera', 'photo_camera'),
+  check: symbol('checkmark', 'check'),
+  chevron: symbol('chevron.forward', 'chevron_right'),
+  attachment: symbol('paperclip', 'attach_file'),
+  expenses: symbol('list.bullet.rectangle', 'receipt_long'),
+  households: symbol('square.grid.2x2', 'grid_view'),
+  join: symbol('person.badge.plus', 'group_add'),
+  photo: symbol('photo', 'image'),
+  profile: symbol('person.crop.circle', 'account_circle'),
+  settle: symbol('arrow.left.arrow.right', 'swap_horiz'),
+
+  // Categories: these names are stored in the database.
+  home: symbol('house', 'home'),
+  groceries: symbol('cart', 'shopping_cart'),
+  restaurant: symbol('fork.knife', 'restaurant'),
+  transport: symbol('bus', 'directions_bus'),
+  repairs: symbol('hammer', 'handyman'),
+  fun: symbol('ticket', 'confirmation_number'),
+  other: symbol('tag', 'sell'),
+  rent: symbol('key', 'key'),
+  electricity: symbol('bolt', 'bolt'),
+  wifi: symbol('wifi', 'wifi'),
+  water: symbol('drop', 'water_drop'),
+  gas: symbol('flame', 'local_fire_department'),
+  phone: symbol('phone', 'call'),
+  insurance: symbol('shield', 'shield'),
+  subscriptions: symbol('play.rectangle', 'subscriptions'),
+  takeaway: symbol('takeoutbag.and.cup.and.straw', 'takeout_dining'),
+  coffee: symbol('cup.and.saucer', 'local_cafe'),
+  fuel: symbol('fuelpump', 'local_gas_station'),
+  parking: symbol('parkingsign', 'local_parking'),
+  furniture: symbol('sofa', 'chair'),
+  cleaning: symbol('sparkles', 'cleaning_services'),
+};
+
+export type IconName = keyof typeof symbols;
+export const isIcon = (name: string | null | undefined): name is IconName => Boolean(name && name in symbols);
+
+/** Decoration beside a label: screen readers skip it. */
+export function Icon({ name, size = 22, color }: { name: IconName; size?: number; color: string }) {
+  // Grows with the reader's text size, up to a point where rows would break.
+  const scaled = Math.round(size * Math.min(useWindowDimensions().fontScale, 1.6));
+  return (
+    <SymbolView name={symbols[name]} size={scaled} tintColor={color} aria-hidden importantForAccessibility="no" />
+  );
+}

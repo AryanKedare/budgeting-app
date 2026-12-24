@@ -1,33 +1,37 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
-import { useWindowDimensions } from 'react-native';
 
-import { ExpenseForm } from '@/components/expense-form';
+import { NoHousehold } from '@/components/no-household';
+import { RecurringForm } from '@/components/recurring-form';
 import { ErrorText, Loading, Screen } from '@/components/ui';
-import { WideLayoutWidth } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
+import { useWide } from '@/hooks/use-wide';
+import { listCategories } from '@/lib/categories';
 import { getMoney } from '@/lib/expenses';
 import { useSession } from '@/lib/session';
 
-export default function AddExpense() {
+export default function AddBill() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
-  const { data: money, error, reload } = useLoader(useCallback(() => getMoney(id), [id]));
+  const wide = useWide();
+  const load = useCallback(async () => {
+    const [money, categories] = await Promise.all([getMoney(id), listCategories(id)]);
+    return { money, categories };
+  }, [id]);
+  const { data, error, reload } = useLoader(load);
+  if (!household) return <NoHousehold reload={reload} />;
 
   return (
     <Screen narrow={!wide}>
       <ErrorText>{error}</ErrorText>
-      {household && money ? (
-        <ExpenseForm
+      {data ? (
+        <RecurringForm
           household={household}
-          money={money}
+          {...data}
           me={session?.user.id}
           reload={reload}
-          onSaved={(expense, photoFailed) =>
-            router.replace(`/household/${id}/expense/${expense}${photoFailed ? '?photo=failed' : ''}`)
-          }
+          onSaved={() => router.dismissTo(`/household/${id}/bills`)}
         />
       ) : error ? null : (
         <Loading />

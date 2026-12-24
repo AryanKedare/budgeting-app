@@ -1,15 +1,10 @@
-import { Link, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { Badge, Button, ErrorText, Loading, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Button, Card, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { useSession } from '@/lib/session';
 
 export default function Households() {
-  const theme = useTheme();
   const { households, householdsError, reloadHouseholds } = useSession();
   useFocusEffect(
     useCallback(() => {
@@ -22,32 +17,30 @@ export default function Households() {
       <ErrorText>{householdsError}</ErrorText>
       {!households && !householdsError ? <Loading /> : null}
       {households?.length === 0 ? (
-        <ThemedText themeColor="textSecondary">
-          You are not in a household yet. Create one, or join with a code from someone you live with.
-        </ThemedText>
+        <Empty icon="home" title="Start with your home">
+          Create a household, or join one with a code from someone you live with.
+        </Empty>
       ) : null}
-      {households?.map((h) => (
-        <Link key={h.id} href={`/household/${h.id}`} asChild>
-          <Pressable role="link" style={StyleSheet.flatten([styles.item, { backgroundColor: theme.backgroundElement }])}>
-            <ThemedText style={styles.name}>{h.name}</ThemedText>
-            {h.role === 'admin' ? <Badge label="Admin" /> : null}
-          </Pressable>
-        </Link>
-      ))}
-      <Button label="Create a household" onPress={() => router.push('/household/new')} />
-      <Button kind="secondary" label="Join with a code" onPress={() => router.push('/household/join')} />
+      {households && households.length > 0 ? (
+        <Card list>
+          {households.map((h) => (
+            <Row
+              key={h.id}
+              href={`/household/${h.id}`}
+              leading={<IconTile name="home" />}
+              title={h.name}
+              subtitle={`${h.currency}${h.role === 'admin' ? ' · You are an admin' : ''}`}
+            />
+          ))}
+        </Card>
+      ) : null}
+      <Button
+        kind={households?.length ? 'secondary' : 'primary'}
+        icon="add"
+        label="Create a household"
+        onPress={() => router.push('/household/new')}
+      />
+      <Button kind="secondary" icon="join" label="Join with a code" onPress={() => router.push('/household/join')} />
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  item: {
-    minHeight: 64,
-    borderRadius: 16,
-    paddingHorizontal: Spacing.three,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  name: { flex: 1, fontWeight: 600 },
-});

@@ -61,7 +61,7 @@ export function AccountPicker({ money, payer, me, account, keptName, onChange, r
             onPress={() => onChange(a.id)}
           />
         ))}
-        {isMe && !adding ? <Chip label="+ New account" selected={false} onPress={() => setAdding(true)} /> : null}
+        {isMe && !adding ? <Chip label="New account" icon="add" selected={false} onPress={() => setAdding(true)} /> : null}
       </ChipRow>
       {adding ? (
         <>
@@ -75,7 +75,7 @@ export function AccountPicker({ money, payer, me, account, keptName, onChange, r
           <ErrorText>{error}</ErrorText>
           <View style={styles.row}>
             <Button small label="Add account" onPress={add} busy={busy} disabled={!name.trim()} />
-            <Button small kind="secondary" label="Cancel" onPress={() => setAdding(false)} disabled={busy} />
+            <Button small kind="plain" label="Cancel" onPress={() => setAdding(false)} disabled={busy} />
           </View>
         </>
       ) : null}

@@ -1,18 +1,22 @@
 import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider } from 'expo-router';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/icon';
+import { useHeaderOptions } from '@/components/section-stack';
 import { Sidebar } from '@/components/sidebar';
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui';
-import { WideLayoutWidth } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useTheme } from '@/hooks/use-theme';
+import { useSidebar } from '@/hooks/use-wide';
 import { SessionProvider, useSession } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 
 export default function RootLayout() {
-  const dark = useColorScheme() === 'dark';
+  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const { accent, background, border, text } = useTheme();
   return (
-    <ThemeProvider value={dark ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: accent, background, card: background, border, text } }}>
       {isConfigured ? (
         <SessionProvider>
           <Navigator />
@@ -25,28 +29,28 @@ export default function RootLayout() {
 }
 
 function Navigator() {
+  const theme = useTheme();
   const { session, loading } = useSession();
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const sidebar = useSidebar();
+  const header = useHeaderOptions();
   if (loading) return null;
   const signedIn = Boolean(session);
   return (
     <View style={styles.row}>
-      {signedIn && wide ? <Sidebar /> : null}
+      {signedIn && sidebar ? <Sidebar /> : null}
       <View style={styles.main}>
-        {/* Beside the sidebar a back button is redundant. */}
-        <Stack screenOptions={{ headerLeft: signedIn && wide ? () => null : undefined }}>
+        <Stack screenOptions={{ ...header, headerLeft: signedIn ? header.headerLeft : undefined }}>
           <Stack.Protected guard={signedIn} redirectTo={Platform.OS === 'web' ? 'welcome' : 'sign-in'}>
             <Stack.Screen
               name="index"
               options={{
                 title: 'Your households',
-                headerRight: wide
+                headerLargeTitleEnabled: true,
+                headerRight: sidebar
                   ? undefined
                   : () => (
-                      <Link href="/profile" style={styles.headerLink}>
-                        <ThemedText type="smallBold" themeColor="accent">
-                          Profile
-                        </ThemedText>
+                      <Link href="/profile" aria-label="Your profile" style={styles.headerLink}>
+                        <Icon name="profile" size={26} color={theme.accent} />
                       </Link>
                     ),
               }}
@@ -54,19 +58,15 @@ function Navigator() {
             <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
             <Stack.Screen name="household/new" options={{ title: 'New household' }} />
             <Stack.Screen name="household/join" options={{ title: 'Join a household' }} />
-            <Stack.Screen name="household/[id]/index" options={{ title: 'Household' }} />
-            <Stack.Screen name="household/[id]/settings" options={{ title: 'People and settings' }} />
-            <Stack.Screen name="household/[id]/add" options={{ title: 'Add expense' }} />
-            <Stack.Screen name="household/[id]/settle" options={{ title: 'Settle up' }} />
-            <Stack.Screen name="household/[id]/expense/[expense]/index" options={{ title: 'Expense' }} />
-            <Stack.Screen name="household/[id]/expense/[expense]/edit" options={{ title: 'Edit expense' }} />
+            {/* Its tabs have headers of their own. */}
+            <Stack.Screen name="household/[id]" options={{ headerShown: false }} />
           </Stack.Protected>
           {/* The public website; phones go straight to sign-in. */}
           <Stack.Protected guard={!signedIn && Platform.OS === 'web'} redirectTo={signedIn ? 'index' : 'sign-in'}>
             <Stack.Screen name="welcome" options={{ title: 'Household' }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn} redirectTo="index">
-            <Stack.Screen name="sign-in" options={{ title: 'Sign in', headerShown: Platform.OS === 'web' }} />
+            <Stack.Screen name="sign-in" options={{ title: '', headerShown: Platform.OS === 'web' }} />
           </Stack.Protected>
         </Stack>
       </View>
@@ -91,6 +91,6 @@ function SetupNeeded() {
 const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row' },
   main: { flex: 1 },
-  headerLink: { padding: 12 },
+  headerLink: { padding: 10 },
   setup: { marginTop: 64 },
 });

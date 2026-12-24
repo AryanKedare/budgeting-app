@@ -30,7 +30,22 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   Groq reads the photo, called from a Supabase function so its key never reaches the app. Amounts are
   copied as text. One that is unclear is left empty, never guessed, and the items are checked against the
   total printed on the bill.
+- **Categories** have two levels, such as Home bills > Wi-Fi. Every household starts with the same set.
+  Anybody can add one; admins rename and remove them. Removing one never removes an expense.
+- **Recurring bills** remind and fill in the form, but a person always confirms the payment: nothing is
+  recorded by itself. The amount can be the same every time or vary, like electricity. If two people
+  record the same bill, the second is told it is already done. A date can also be skipped.
 - **Settling up** only records payments people made themselves. The app never moves money.
+
+## Design
+
+- **Navigation:** a household has four sections: Expenses, Bills, Settle up, Household. Phones use the
+  system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
+  small screens and a sidebar on big ones.
+- **Two columns** appear only where there is room for them beside the sidebar.
+- **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
+  colour everywhere, by the order they joined, always next to their name. All colours are in
+  `src/constants/palette.ts`; `tests/palette.test.ts` checks that text on them is readable.
 
 ## Phases
 
@@ -39,8 +54,8 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 2. **Expenses and splitting (built):** items, item and bill discounts, tax, tip, several payers,
    paid-from account, bill photos and PDFs, scanning items from a photo, balances, settling up,
    household currency lock.
-3. **Restaurant and household bills:** item-level restaurant bills, utilities, categories and
-   subcategories, recurring bills.
+3. **Restaurant and household bills (built):** item-level restaurant bills, utilities, categories and
+   subcategories, recurring bills, and a new design for the whole app.
 4. **Groceries**
    - Grocery bills with who bought each item, who shares it, and **which store it came from**.
    - Items and stock at home, for example packets of rice.
@@ -49,7 +64,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
      hand, and update when a grocery bill is recorded.
 5. **Grocery list and notifications:** anyone adds items; the household is notified straight away,
    after a delay, or at a set time such as 9 am the next day. Set per household; each person can
-   mute or change their own. Android first.
+   mute or change their own. Android first. Recurring bills that are due use the same notifications.
 6. **Personal budgets and reports:** private expenses, budgets, and a monthly report of personal
    plus household spending. Charts use the space on big screens.
 7. **Release:** password reset, account deletion, testing on real phones, installable Android build,

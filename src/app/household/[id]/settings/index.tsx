@@ -1,14 +1,17 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Share, StyleSheet, View } from 'react-native';
 
 import { confirm } from '@/components/confirm';
 import { CurrencyField } from '@/components/currency-field';
+import { NoHousehold } from '@/components/no-household';
+import { Avatar } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Button, Card, ErrorText, Field, Loading, Screen } from '@/components/ui';
-import { Spacing, WideLayoutWidth } from '@/constants/theme';
+import { Badge, Button, Card, Columns, ErrorText, Field, IconTile, Loading, Row, Screen } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
+import { useWide } from '@/hooks/use-wide';
 import {
   createInvite,
   deleteHousehold,
@@ -22,15 +25,15 @@ import {
   type Invite,
   type Member,
 } from '@/lib/households';
-import { getMoney } from '@/lib/expenses';
+import { getMoney, type Money } from '@/lib/expenses';
 import { useSession } from '@/lib/session';
 
 export default function HouseholdSettings() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { households, householdsError, reloadHouseholds, session } = useSession();
+  const { households, reloadHouseholds, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const isAdmin = household?.role === 'admin';
-  const wide = useWindowDimensions().width >= WideLayoutWidth;
+  const wide = useWide();
 
   const load = useCallback(async () => {
     const [members, invite, money] = await Promise.all([
@@ -39,58 +42,66 @@ export default function HouseholdSettings() {
       getMoney(id),
       reloadHouseholds(),
     ]);
-    return { members, invite, currencyLocked: money.currencyLocked };
+    return { members, invite, money };
   }, [id, isAdmin, reloadHouseholds]);
   const { data, error, reload } = useLoader(load);
 
-  if (!households) return <Screen>{householdsError ? <ErrorText>{householdsError}</ErrorText> : <Loading />}</Screen>;
-  if (!household) {
-    return (
-      <Screen onRefresh={reload}>
-        <Stack.Screen options={{ title: 'Household' }} />
-        <ThemedText>This household does not exist, or you are no longer in it.</ThemedText>
-        <Button label="See your households" onPress={() => router.dismissTo('/')} />
-      </Screen>
-    );
-  }
+  if (!household) return <NoHousehold reload={reload} />;
 
   const people = data ? (
-    <Members household={household} members={data.members} me={session?.user.id} reload={reload} />
+    <Members household={household} members={data.members} money={data.money} me={session?.user.id} reload={reload} />
   ) : error ? null : (
     <Loading />
   );
 
   return (
     <Screen onRefresh={reload} narrow={!wide}>
-      <Stack.Screen options={{ title: `${household.name}: people and settings` }} />
-      <View style={styles.row}>
-        <Badge label={isAdmin ? 'You are an admin' : 'You are a member'} />
-        <Badge label={household.currency} />
+      <View>
+        <ThemedText type="title">{household.name}</ThemedText>
+        <ThemedText themeColor="textSecondary">
+          {`${household.currency} · ${isAdmin ? 'You are an admin' : 'You are a member'}`}
+        </ThemedText>
       </View>
       <ErrorText>{error}</ErrorText>
-      <View style={wide && isAdmin ? styles.columns : styles.stack}>
-        <View style={wide && isAdmin ? styles.column : styles.stack}>
-          {people}
-          {/* The key clears an old "only admin" message once the admins change. */}
-          <LeaveOrDelete
-            key={data?.members.filter((m) => m.role === 'admin').length}
-            household={household}
-          />
-        </View>
-        {isAdmin ? (
-          <View style={wide ? styles.column : styles.stack}>
-            <InviteCard household={household} invite={data?.invite ?? null} reload={reload} />
-            <Settings key={household.id} household={household} currencyLocked={data?.currencyLocked ?? true} reload={reload} />
-          </View>
-        ) : null}
-      </View>
+      <Columns
+        main={
+          <>
+            {people}
+            {isAdmin ? <InviteCard household={household} invite={data?.invite ?? null} reload={reload} /> : null}
+          </>
+        }
+        side={
+          <>
+            <Card list>
+              <Row
+                leading={<IconTile name="other" />}
+                title="Categories"
+                subtitle="What expenses and bills are sorted into"
+                href={`/household/${id}/settings/categories`}
+              />
+            </Card>
+            {isAdmin ? (
+              <Settings
+                key={household.id}
+                household={household}
+                currencyLocked={data?.money.currencyLocked ?? true}
+                reload={reload}
+              />
+            ) : null}
+            {/* The key clears an old "only admin" message once the admins change. */}
+            <LeaveOrDelete key={data?.members.filter((m) => m.role === 'admin').length} household={household} />
+          </>
+        }
+      />
     </Screen>
   );
 }
 
 type Reload = { reload: () => Promise<void> };
 
-function Members({ household, members, me, reload }: Reload & { household: HouseholdWithRole; members: Member[]; me?: string }) {
+type MembersProps = Reload & { household: HouseholdWithRole; members: Member[]; money: Money; me?: string };
+
+function Members({ household, members, money, me, reload }: MembersProps) {
   const { run, busy, error } = useAction();
   const change = (action: () => Promise<unknown>) =>
     run(async () => {
@@ -108,6 +119,7 @@ function Members({ household, members, me, reload }: Reload & { household: House
       {members.map((member) => (
         <View key={member.userId} style={styles.member}>
           <View style={styles.memberName}>
+            <Avatar money={money} person={money.people.find((p) => p.userId === member.userId)?.id ?? ''} />
             <ThemedText>
               {member.name}
               {member.userId === me ? ' (you)' : ''}
@@ -168,7 +180,7 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
     <Card title="Invite people">
       {invite && code ? (
         <>
-          <ThemedText type="title" selectable>
+          <ThemedText type="figure" selectable>
             {code}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
@@ -264,8 +276,6 @@ function LeaveOrDelete({ household }: { household: HouseholdWithRole }) {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   stack: { gap: Spacing.three },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.four },
-  column: { flex: 1, gap: Spacing.three },
   member: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
   memberName: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two, flexShrink: 1 },
 });

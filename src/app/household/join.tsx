@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Button, ErrorText, Field, Screen } from '@/components/ui';
+import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { joinHousehold } from '@/lib/households';
 
@@ -16,18 +16,20 @@ export default function JoinHousehold() {
 
   return (
     <Screen>
-      <Field
-        label="Invite code"
-        hint="Ask a household admin for this. Codes last 7 days."
-        value={code}
-        onChangeText={setCode}
-        placeholder="A1B2-C3D4-E5F6"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoFocus
-      />
-      <ErrorText>{error}</ErrorText>
-      <Button label="Join household" onPress={join} busy={busy} disabled={!code.trim()} />
+      <Card>
+        <Field
+          label="Invite code"
+          hint="Ask a household admin for this. Codes last 7 days."
+          value={code}
+          onChangeText={setCode}
+          placeholder="A1B2-C3D4-E5F6"
+          autoCapitalize="characters"
+          autoCorrect={false}
+          autoFocus
+        />
+        <ErrorText>{error}</ErrorText>
+        <Button label="Join household" onPress={join} busy={busy} disabled={!code.trim()} />
+      </Card>
     </Screen>
   );
 }
