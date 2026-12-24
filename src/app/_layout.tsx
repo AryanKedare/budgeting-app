@@ -13,7 +13,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
 import { usePush } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
-import { emailLink, isConfigured } from '@/lib/supabase';
+import { isConfigured } from '@/lib/supabase';
 
 export default function RootLayout() {
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
@@ -33,15 +33,15 @@ export default function RootLayout() {
 
 function Navigator() {
   const theme = useTheme();
-  const { session, loading, recovering } = useSession();
+  const { session, loading, recovering, ended } = useSession();
   usePush(session?.user.id);
   const sidebar = useSidebar();
   const header = useHeaderOptions();
   if (loading) return null;
   const signedIn = Boolean(session);
   const inside = signedIn && !recovering;
-  // Somebody whose link has expired needs the sign-in page, which says so and offers a new one.
-  const outside = Platform.OS === 'web' && emailLink !== 'expired' ? 'welcome' : 'sign-in';
+  // Somebody who was signed out, or came from an email, needs the sign-in page, which says what happened.
+  const outside = Platform.OS === 'web' && !ended ? 'welcome' : 'sign-in';
   return (
     <View style={styles.page}>
       {inside && sidebar ? <SkipLink /> : null}
@@ -65,6 +65,7 @@ function Navigator() {
                 }}
               />
               <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
+              <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
               <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
               <Stack.Screen name="household/new" options={{ title: 'New household' }} />
               <Stack.Screen name="household/new-trip" options={{ title: 'New trip' }} />

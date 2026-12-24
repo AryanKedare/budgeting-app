@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { setNewPassword } from '@/lib/account';
+import { signOut } from '@/lib/sign-out';
 import { useSession } from '@/lib/session';
 
 /** Where the link in the "forgot password" email leads. The link itself has already signed the person in. */
@@ -42,6 +43,7 @@ export default function NewPassword() {
         />
         <ErrorText>{error}</ErrorText>
         <Button label="Save password" onPress={save} busy={busy} disabled={!ready} />
+        <Button kind="plain" label="Keep my old password" onPress={() => run(() => signOut())} disabled={busy} />
       </Card>
     </Screen>
   );

@@ -1,5 +1,6 @@
 import { unwrap } from '@/lib/households';
 import { forgetPhone } from '@/lib/push';
+import { signOut } from '@/lib/sign-out';
 import { supabase } from '@/lib/supabase';
 
 /** What deleting the account would do. `files` have to be removed before it can go. */
@@ -27,6 +28,20 @@ export async function setNewPassword(password: string) {
   await supabase.auth.signOut({ scope: 'others' });
 }
 
+/** Proves that it is really them, and not somebody who found the device unlocked. */
+async function checkPassword(password: string) {
+  const { data } = await supabase.auth.getSession();
+  const email = data.session?.user.email;
+  if (!email) throw new Error('not_signed_in');
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error.code === 'invalid_credentials' ? new Error('wrong_password') : error;
+}
+
+export async function changePassword(current: string, next: string) {
+  await checkPassword(current);
+  await setNewPassword(next);
+}
+
 async function removeFiles() {
   for (;;) {
     const { files } = await accountEnding();
@@ -40,16 +55,11 @@ async function removeFiles() {
   }
 }
 
-/** Deletes the signed-in person's account for good. The password proves that it is really them. */
+/** Deletes the signed-in person's account for good. */
 export async function deleteAccount(password: string) {
-  const { data } = await supabase.auth.getSession();
-  const email = data.session?.user.email;
-  if (!email) throw new Error('not_signed_in');
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) throw error.code === 'invalid_credentials' ? new Error('wrong_password') : error;
-
+  await checkPassword(password);
   await removeFiles();
   await forgetPhone();
   await unwrap(supabase.rpc('delete_account'));
-  await supabase.auth.signOut({ scope: 'local' });
+  await signOut('deleted');
 }

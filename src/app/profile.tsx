@@ -10,9 +10,8 @@ import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { addAccount, listOwnAccounts, removeAccount, setAccountShared, type OwnAccount } from '@/lib/expenses';
 import { getProfile, updateProfile, type Profile } from '@/lib/households';
-import { forgetPhone } from '@/lib/push';
 import { useSession } from '@/lib/session';
-import { supabase } from '@/lib/supabase';
+import { signOut, signOutEverywhere } from '@/lib/sign-out';
 
 export default function ProfileScreen() {
   const { session } = useSession();
@@ -21,7 +20,11 @@ export default function ProfileScreen() {
     return { profile, accounts };
   }, []);
   const { data, error, reload } = useLoader(load);
-  const signOut = useAction();
+  const { run, busy, error: signOutError } = useAction();
+  const everywhere = async () => {
+    const ok = await confirm('Sign out everywhere?', 'You will have to sign in again on every phone and browser, this one too.', 'Sign out');
+    if (ok) await run(signOutEverywhere);
+  };
 
   return (
     <Screen>
@@ -36,20 +39,10 @@ export default function ProfileScreen() {
       )}
       <Card title="Sign-in">
         <Field label="Signed in as" value={session?.user.email ?? ''} editable={false} />
-        <ErrorText>{signOut.error}</ErrorText>
-        <Button
-          kind="secondary"
-          label="Sign out"
-          busy={signOut.busy}
-          onPress={() =>
-            signOut.run(async () => {
-              await forgetPhone();
-              // This device only, so signing out here leaves other devices alone.
-              const result = await supabase.auth.signOut({ scope: 'local' });
-              if (result.error) throw result.error;
-            })
-          }
-        />
+        <ErrorText>{signOutError}</ErrorText>
+        <Button kind="secondary" label="Sign out" busy={busy} onPress={() => run(() => signOut())} />
+        <Button kind="plain" label="Sign out on every device" onPress={everywhere} disabled={busy} />
+        <Button kind="plain" label="Change password" onPress={() => router.push('/change-password')} />
         <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
       </Card>
       <LegalLinks />

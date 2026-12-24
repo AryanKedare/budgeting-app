@@ -58,7 +58,8 @@ apps are blocked in `app.json`, because packages would otherwise ask for them.
 - **Signing up:** two boxes, both empty at first: old enough, and the terms. The privacy policy is linked, not "agreed to".
 - **Scanning:** starts only when somebody chooses a photo. Keeping that photo is off unless chosen.
 - **Notifications:** off until turned on, and "Not now" is not asked again.
-- **Storage in the browser:** only the sign-in and two remembered choices, so consent is not needed. The notice says so.
+- **Storage in the browser:** only the sign-in, when it was last used, and three remembered choices, so
+  consent is not needed. The notice says so.
   Anything that is not necessary must wait for a real choice in `src/components/storage-notice.tsx`.
 - **Children:** accounts are for 18 and older, so there is no consent by parents to collect. The age is what people say
   it is; it is not checked.

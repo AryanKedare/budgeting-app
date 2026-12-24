@@ -160,7 +160,7 @@ export const legalPages = {
       {
         title: 'What is stored in your browser',
         text: [
-          'Your sign-in, so that you stay signed in. It is removed when you sign out.',
+          'Your sign-in, when you last used Household, and whether you chose to stay signed in. All of it is removed when you sign out.',
           'That you have closed the notice about storage, and that you chose "Not now" for notifications.',
           'This is kept in your browser’s local storage, which does the same job as cookies. The app on your phone keeps the same things on the phone.',
         ],

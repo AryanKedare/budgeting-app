@@ -3,7 +3,8 @@ import { createContext, use, useCallback, useEffect, useState, type PropsWithChi
 
 import { errorMessage } from '@/lib/errors';
 import { listHouseholds, type HouseholdWithRole } from '@/lib/households';
-import { emailLink, supabase } from '@/lib/supabase';
+import { finishedRecovery, startSession, watchSession, type Ended } from '@/lib/sign-out';
+import { supabase } from '@/lib/supabase';
 
 type SessionState = {
   session: Session | null;
@@ -15,6 +16,8 @@ type SessionState = {
   /** They came from a "forgot password" email, and have yet to choose a new one. */
   recovering: boolean;
   finishRecovery: () => void;
+  /** Why the website starts at the sign-in page, if there is something to say. */
+  ended?: Ended;
 };
 
 const SessionContext = createContext<SessionState | null>(null);
@@ -28,19 +31,35 @@ export function useSession() {
 export function SessionProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recovering, setRecovering] = useState(emailLink === 'recovery');
+  const [recovering, setRecovering] = useState(false);
+  const [ended, setEnded] = useState<Ended>();
   // Kept with its owner, so a list never shows for a different person.
   const [list, setList] = useState<{ userId: string; households?: HouseholdWithRole[]; error?: string }>();
   const userId = session?.user.id;
 
   useEffect(() => {
-    // Fires once straight away with the stored session, then on every change.
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next);
-      setLoading(false);
-    });
-    return () => data.subscription.unsubscribe();
+    let stop = () => {};
+    let gone = false;
+    void startSession()
+      .catch(() => ({ recovering: false, ended: undefined }))
+      .then((start) => {
+        if (gone) return;
+        setRecovering(start.recovering);
+        setEnded(start.ended);
+        // Fires once straight away with the stored session, then on every change.
+        const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+          setSession(next);
+          setLoading(false);
+        });
+        stop = () => data.subscription.unsubscribe();
+      });
+    return () => {
+      gone = true;
+      stop();
+    };
   }, []);
+
+  useEffect(() => (userId ? watchSession() : undefined), [userId]);
 
   const reloadHouseholds = useCallback(async () => {
     if (!userId) return;
@@ -71,7 +90,11 @@ export function SessionProvider({ children }: PropsWithChildren) {
         householdsError: own?.error,
         reloadHouseholds,
         recovering: recovering && Boolean(session),
-        finishRecovery: () => setRecovering(false),
+        finishRecovery: () => {
+          finishedRecovery();
+          setRecovering(false);
+        },
+        ended,
       }}>
       {children}
     </SessionContext.Provider>
