@@ -19,7 +19,14 @@ const supabaseShim = `
     id uuid primary key default gen_random_uuid(),
     email text unique,
     raw_user_meta_data jsonb not null default '{}',
-    email_confirmed_at timestamptz
+    raw_app_meta_data jsonb,
+    email_confirmed_at timestamptz,
+    last_sign_in_at timestamptz,
+    created_at timestamptz default now()
+  );
+  create table auth.sessions (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users on delete cascade, updated_at timestamptz default now()
   );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid
@@ -30,7 +37,8 @@ const supabaseShim = `
     id text primary key, name text not null, public boolean, file_size_limit bigint, allowed_mime_types text[]
   );
   create table storage.objects (
-    id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets, name text, owner_id text
+    id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets, name text, owner_id text,
+    metadata jsonb
   );
   alter table storage.objects enable row level security;
   grant all on storage.objects to anon, authenticated;

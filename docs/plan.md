@@ -151,7 +151,12 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
    plus household spending. Charts use the space on big screens.
 7. **Trips and platform design (built; not yet seen on a real iPhone or Android phone):** shared spaces with a last day,
    Apple's design on iPhone and Material 3 on Android.
-8. **Release (partly built):**
+8. **Admin page and monthly overviews (built; overviews need the README's setup):**
+   - Whoever runs the app is its **app admin**, marked in the database and not from the app. They see how much it is used and
+     stored, invite by email address or code, send reset links and delete accounts. They never see what anybody spends.
+   - Everybody can have a month emailed to themselves as a PDF: their own money, a household's, or for the app admin the whole
+     app. The database does the sums; AI only writes a few sentences, and any with a number that is not in the report is dropped.
+9. **Release (partly built):**
    - Built: password reset, account deletion, privacy, terms, refund, cookie and contact pages, sign-up consents, the
      storage notice, the app's own icons, and the settings for Android, iPhone and web builds.
    - Still to do, with your own accounts and the [README](../README.md): business details, Supabase, the web address,

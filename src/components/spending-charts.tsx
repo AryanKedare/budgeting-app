@@ -84,25 +84,41 @@ export function CategoryBars({ categories, currency }: { categories: CategoryTot
 
 /** How much of a budget is used. Going over is said in words, not only shown in red. */
 export function BudgetMeter({ budget, currency }: { budget: Budget & { spent: Decimal; left: Decimal }; currency: string }) {
-  const theme = useTheme();
   const show = (amount: Decimal) => formatMoney(amount.replace('-', ''), currency);
   const over = compare(budget.left, '0') < 0;
-  const used = Math.min(100, (Number(budget.spent) / Number(budget.amount)) * 100);
+  return (
+    <Meter
+      label={budget.name ?? 'All spending'}
+      value={over ? `${show(budget.left)} over` : `${show(budget.left)} left`}
+      note={`${show(budget.spent)} of ${show(budget.amount)}`}
+      part={Number(budget.spent) / Number(budget.amount)}
+      over={over}
+    />
+  );
+}
+
+type MeterProps = { label: string; value: string; note: string; /** How full it is, from 0 to 1. */ part: number; over: boolean };
+
+/** How much of something is used up. The words say it too, so the bar is only drawn. */
+export function Meter({ label, value, note, part, over }: MeterProps) {
+  const theme = useTheme();
   return (
     <View style={styles.meter}>
       <View style={styles.words}>
-        <ThemedText style={styles.shrink}>{budget.name ?? 'All spending'}</ThemedText>
+        <ThemedText style={styles.shrink}>{label}</ThemedText>
         <ThemedText type="strong" themeColor={over ? 'danger' : 'text'} style={styles.figures}>
-          {over ? `${show(budget.left)} over` : `${show(budget.left)} left`}
+          {value}
         </ThemedText>
       </View>
       <View aria-hidden style={[styles.track, { backgroundColor: over ? theme.dangerSoft : theme.soft }]}>
-        {some(budget.spent) ? (
-          <View style={[styles.fill, { width: `${Math.max(2, used)}%`, backgroundColor: over ? theme.danger : theme.onSoft }]} />
+        {part > 0 ? (
+          <View
+            style={[styles.fill, { width: `${Math.min(100, Math.max(2, part * 100))}%`, backgroundColor: over ? theme.danger : theme.onSoft }]}
+          />
         ) : null}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
-        {`${show(budget.spent)} of ${show(budget.amount)}`}
+        {note}
       </ThemedText>
     </View>
   );

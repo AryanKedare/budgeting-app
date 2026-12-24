@@ -32,15 +32,29 @@ Only people who were invited. The database refuses every other account, also whe
 
 - **To join a household or trip:** an admin sends a code from its **Invite people** card. Whoever signs up with it is a
   member once they have confirmed their email address. Codes last 7 days.
-- **To start their own household, and for the very first account:** run this in Supabase's SQL editor, then let them sign
-  up with that address and no code. It works once.
+- **To start their own household:** on the [Admin page](#the-admin-page), invite their email address, or make a code.
+- **For the very first account:** run this in Supabase's SQL editor, then sign up with that address and no code. It works
+  once.
 
   ```sql
   insert into private.invited_emails values ('name@example.com');
   ```
 
-This does not touch accounts that already exist. See them under **Authentication > Users**, where you can delete any you
-do not know. **Add user** and **Send invitation** there only work for an address you added as above.
+This does not touch accounts that already exist. See and delete them on the Admin page. **Add user** and **Send
+invitation** in Supabase only work for an address you added as above.
+
+## The Admin page
+
+For whoever runs the app: how many people use it, storage, invitations, reset links and deleting accounts. It never shows
+what anybody spends. This is not the same as the admin of a household. Make yourself one in Supabase's SQL editor:
+
+```sql
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"app_admin": true}'
+where email = 'name@example.com';
+```
+
+Then sign out of the app and in again, and **Admin** appears in the tabs and the sidebar. To take it away, run the same with
+`false`: the database refuses from that moment, and the tab goes at the next sign-in. Nobody can do either from the app.
 
 ## Turn on bill scanning (optional)
 
@@ -62,6 +76,26 @@ The model is `qwen/qwen3.8-27b`, which Groq calls a preview model and may replac
 Groq's free plan allows about two readings a minute and 100 a day for this model, shared by everybody who uses the app
 ([limits](https://console.groq.com/docs/rate-limits)). The scanner waits when it has to; a paid plan allows far more. Groq does not keep photos by default, but may log requests for up to 30 days to look into
 faults or abuse; you can opt out in its [data controls](https://console.groq.com/settings/data-controls).
+
+## Turn on monthly overviews by email (optional)
+
+**Email me** on the pages Your money, a household and Admin makes a PDF of a month, with a short text written by AI, and sends
+it to the address of whoever pressed it. Without this step, the button says it is not set up.
+
+1. In [Resend](https://resend.com/api-keys), create an API key with **Sending access** for your domain.
+2. In the Supabase dashboard, open **Edge Functions > Secrets** and add:
+   - `RESEND_API_KEY`: that key. Never put it in `.env.local` or the code.
+   - `REPORT_FROM`: who it comes from, at a domain you verified in Resend, such as `Household <overview@example.com>`.
+3. The text uses the same `GROQ_API_KEY` as scanning. Without it, or when Groq is busy, the PDF only has the numbers.
+4. Put the function online:
+
+   ```bash
+   npx supabase functions deploy send-report
+   ```
+
+Each person can ask for 10 overviews a day. Amounts are added up in the database. Any sentence from the AI with a number that
+is not in the report is left out. The PDF uses a font that every reader has, which only covers western European letters:
+others lose their accents or become "?".
 
 ## Turn on notifications (optional)
 
@@ -122,7 +156,7 @@ npm run ios       # needs a simulator or phone
 ## Check
 
 ```bash
-npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports, trips and colours, plus access rules and account deletion run against the real migrations in an in-memory Postgres
+npm test            # bill splitting, amounts, scanning, due dates, notification times, monthly reports and their PDF, trips and colours, plus access rules, the Admin page and account deletion run against the real migrations in an in-memory Postgres
 npm run typecheck
 npm run lint
 ```

@@ -38,24 +38,26 @@ export const legalPages = {
         text: [
           'People in a household see what is shared in it, and your name. People you live with can also pick the accounts you share.',
           'Your own expenses, income and budget are only shown to you, not to household admins.',
-          `${who} runs the database, so could technically reach what is in it, and only does so to fix a problem, answer a request from you or follow the law.`,
+          `${who} runs the app, and sees on an admin page who has an account: names, email addresses, when each joined and last used it, and in how many households they are. Not what anybody spends. From there, accounts can be invited or deleted, and a link to choose a new password sent.`,
+          `${who} also runs the database, so could technically reach what is in it, and only does so to fix a problem, answer a request from you or follow the law.`,
         ],
       },
       {
         title: 'Why it is used',
         text: [
           'To give you the service you signed up for. Without the data under "Your account" there can be no account; everything else is up to you.',
-          'With your consent, for scanning a bill and for notifications. Both are off until you use them, and you can stop at any time.',
-          'To keep the service safe, for example by limiting how many bills can be scanned in a day.',
+          'With your consent, for scanning a bill, for a monthly overview by email and for notifications. All are off until you use them, and you can stop at any time.',
+          'To keep the service safe, for example by limiting how many bills can be scanned, or overviews made, in a day.',
         ],
       },
       {
         title: 'Companies that help run it',
         text: [
           `Supabase stores the database, sign-ins and bills, in ${place}.`,
-          'Resend delivers the emails about your account. It gets your email address and the email itself.',
+          'Resend delivers the emails about your account, and the monthly overviews you ask for. It gets your email address and the email itself, with the overview attached.',
           'Vercel delivers this website, and sees your internet address when you visit.',
-          'Groq reads a bill when you choose to scan it. It gets that photo and nothing else about you. It may log requests for up to 30 days to look into faults or abuse.',
+          'Groq reads a bill when you choose to scan it. For that, it gets the photo and nothing else about you. It may log requests for up to 30 days to look into faults or abuse.',
+          'Groq also writes the short text in a monthly overview when you ask for one. It gets the month’s totals, and the names and amounts of categories and budgets. It does not get names of people, titles of expenses, shops, accounts or your email address.',
           'Expo, and then Google or Apple, pass on notifications if you turn them on. They handle the names of the items and bills in them.',
           'Expo also delivers new versions of the phone app. When the app looks for one, Expo gets your internet address, a random number for that copy of the app, its version, and the error if it could not start.',
           'Some of these companies work in other countries, including the United States.',
@@ -92,7 +94,7 @@ export const legalPages = {
       {
         title: 'Emails and notifications',
         text: [
-          'The only emails are about your account: confirming your address, choosing a new password, and changes to this policy or the terms that matter. There are no newsletters or advertising, so there is nothing to unsubscribe from.',
+          'The only emails are about your account (confirming your address, choosing a new password, and changes to this policy or the terms that matter) and the monthly overviews you ask for, each sent once. There are no newsletters or advertising, so there is nothing to unsubscribe from.',
           'Notifications can be turned off under Groceries > Notifications, or in your phone’s settings.',
         ],
       },
@@ -108,7 +110,7 @@ export const legalPages = {
         title: 'What it does',
         text: [
           'Household keeps records and works out who owes what. It never moves money: people pay each other outside the app and record it here.',
-          'It is not financial, tax or legal advice. Check amounts before you pay, above all those read from a photo, which can contain mistakes.',
+          'It is not financial, tax or legal advice. Check amounts before you pay, above all those read from a photo, which can contain mistakes. The text in a monthly overview is written by AI and can be wrong too; the numbers beside it are what you recorded.',
         ],
       },
       {

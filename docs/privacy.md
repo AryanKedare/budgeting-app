@@ -20,9 +20,18 @@ personal data, or a new company. Last gone through on 24 December 2026. This is 
 | Account nicknames | "paid from"; long numbers are refused | removed by the owner; the name stays on shared bills |
 | Photos and PDFs of bills | only if attached | removed, or the expense or account goes |
 | When a bill was scanned | the limit of 40 a day | cleared at the next scan after a day |
+| When a monthly overview was asked for | the limit of 10 a day | cleared at the next one after a day; the overview itself is not kept |
+| That an account is being deleted by the app admin | opening its files for ten minutes, so that they can be removed | the account is deleted |
 | Push address of a phone | only with notifications on | signing out, or the account is deleted |
 
 Not collected: date of birth, phone number, location, contacts, advertising identifiers, usage statistics, crash reports.
+The counts on the admin page are taken from what is stored anyway.
+
+## What the app admin sees
+
+Names, email addresses, when each person joined and last used the app, how many households they are in, the names of
+households with an open invite code (not the code), and totals for the whole app. Never expenses, amounts, bills or lists.
+The database checks this for every request (`supabase/tests/app-admin.test.ts`).
 
 ## Who receives data
 
@@ -30,8 +39,10 @@ Not collected: date of birth, phone number, location, contacts, advertising iden
 | --- | --- | --- |
 | Supabase | everything stored | always |
 | Resend | email address and text of account emails | an account email is sent |
+| Resend | email address, and the overview as text and PDF, with the names of housemates in a household's | somebody asks for a monthly overview |
 | Vercel | web requests, with internet addresses | on the website |
 | Groq | the photo of a bill | somebody scans it; the screen says so above the buttons |
+| Groq | totals, categories and budgets of a month, without names of people, titles, shops or accounts | somebody asks for a monthly overview; the text above the button says so |
 | Expo, then Google or Apple | push address, text of the notification | notifications are on |
 | Expo | internet address, a random id for that copy of the app, its version, and the error if it could not start | the phone app looks for a new version |
 
@@ -63,6 +74,7 @@ apps are blocked in `app.json`, because packages would otherwise ask for them.
 
 - **Signing up:** two boxes, both empty at first: old enough, and the terms. The privacy policy is linked, not "agreed to".
 - **Scanning:** starts only when somebody chooses a photo. Keeping that photo is off unless chosen.
+- **Monthly overview:** one is made and emailed only when somebody presses the button, and only to their own address.
 - **Notifications:** off until turned on, and "Not now" is not asked again.
 - **Storage in the browser:** only the sign-in, when it was last used, and three remembered choices, so
   consent is not needed. The notice says so.
@@ -74,8 +86,8 @@ apps are blocked in `app.json`, because packages would otherwise ask for them.
 
 Sent through Resend. Keep its open and click tracking off: the privacy policy says that nothing tracks people.
 
-Only about the account: confirming the address, a new password, and important changes to the terms. These need no
-unsubscribe link. If a newsletter or offers are ever added, they need separate consent and an unsubscribe link in each.
+About the account: confirming the address, a new password, and important changes to the terms. Also a monthly overview,
+each time somebody asks for one. Neither needs an unsubscribe link. If overviews are ever sent by themselves, they do. If a newsletter or offers are ever added, they need separate consent and an unsubscribe link in each.
 
 ## What the website claims
 

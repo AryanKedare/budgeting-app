@@ -6,6 +6,7 @@ import { Headline } from '@/components/headline';
 import { isIcon } from '@/components/icon';
 import { NoHousehold } from '@/components/no-household';
 import { BalanceBars } from '@/components/people';
+import { ReportCard } from '@/components/report-card';
 import { TripCard } from '@/components/trip-card';
 import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -80,9 +81,11 @@ export default function HouseholdOverview() {
           <>
             <TripCard household={household} />
             {data ? <Balances household={household} money={data.money} me={me} /> : null}
+            {wide ? <ReportCard about={{ kind: 'household', household: id }} /> : null}
           </>
         }
       />
+      {wide ? null : <ReportCard about={{ kind: 'household', household: id }} />}
     </Screen>
   );
 }

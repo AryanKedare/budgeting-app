@@ -7,6 +7,7 @@ import { Headline } from '@/components/headline';
 import { Icon } from '@/components/icon';
 import { MoneyFlow, PlanMeters } from '@/components/money-flow';
 import { RecurringRow } from '@/components/recurring-row';
+import { ReportCard } from '@/components/report-card';
 import { BudgetMeter, CategoryBars, MonthColumns, SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Line, Loading, Row, Screen } from '@/components/ui';
@@ -158,6 +159,8 @@ export default function YourMoney() {
       {compare(report.paid.received, '0') > 0 ? <Line label="Paid back to you" value={show(report.paid.received)} /> : null}
     </Card>
   ) : null;
+  // Another month starts without the last one's "Sent".
+  const overview = month <= today ? <ReportCard key={month} about={{ kind: 'own' }} month={month} /> : null;
   // A new list for each month and currency, so "show all" starts again.
   const entries = (
     <Entries key={`${month}${currency}`} entries={report.entries} automatic={data.report.automatic} month={month} all={wide} />
@@ -206,6 +209,7 @@ export default function YourMoney() {
             <>
               {summary}
               {budgets}
+              {overview}
               {recurring}
               {categories}
               {paid}
@@ -216,6 +220,7 @@ export default function YourMoney() {
         <>
           {summary}
           {budgets}
+          {overview}
           {recurring}
           {categories}
           {moves}

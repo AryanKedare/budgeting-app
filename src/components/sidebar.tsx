@@ -8,6 +8,7 @@ import { ErrorText } from '@/components/ui';
 import { Radius, SidebarWidth, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useTheme } from '@/hooks/use-theme';
+import { isAppAdmin } from '@/lib/admin';
 import type { Household } from '@/lib/households';
 import { useSession } from '@/lib/session';
 import { signOut } from '@/lib/sign-out';
@@ -15,8 +16,10 @@ import { isOver, sortSpaces } from '@/lib/trips';
 
 export type Section = { href: Href; label: string; icon: IconName; isCurrent: (path: string) => boolean };
 
-/** The parts of the app outside a household. */
-export const mainSections: Section[] = [
+const adminSection: Section = { href: '/admin', label: 'Admin', icon: 'admin', isCurrent: (path) => path === '/admin' || path.startsWith('/admin/') };
+
+/** The parts of the app outside a household. The last one is only for whoever runs it. */
+export const mainSections = (appAdmin: boolean): Section[] => [
   { href: '/', label: 'Home', icon: 'households', isCurrent: (path) => path === '/' },
   { href: '/money', label: 'Your money', icon: 'money', isCurrent: (path) => path === '/money' || path.startsWith('/money/') },
   {
@@ -25,6 +28,7 @@ export const mainSections: Section[] = [
     icon: 'profile',
     isCurrent: (path) => ['/profile', '/change-password', '/delete-account'].includes(path),
   },
+  ...(appAdmin ? [adminSection] : []),
 ];
 
 /**
@@ -77,6 +81,7 @@ export function Sidebar() {
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <Item href="/" label="Home" icon="households" current={path === '/'} />
         <Item href="/money" label="Your money" icon="money" current={path === '/money' || path.startsWith('/money/')} />
+        {isAppAdmin(session) ? <Item href="/admin" label="Admin" icon="admin" current={adminSection.isCurrent(path)} /> : null}
         <Group title="Your households" href="/household/new" add="New household" />
         {homes.map((h) => (
           <Space key={h.id} household={h} path={path} />

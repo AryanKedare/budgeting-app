@@ -10,6 +10,7 @@ const symbol = (ios: NonNullable<Names['ios']>, material: Material): Names => ({
 /** Apple's symbols on iPhone, Google's everywhere else. */
 const symbols = {
   add: symbol('plus', 'add'),
+  admin: symbol('person.badge.key', 'admin_panel_settings'),
   back: symbol('chevron.backward', 'arrow_back'),
   bills: symbol('calendar', 'event_repeat'),
   calendar: symbol('calendar', 'calendar_today'),
