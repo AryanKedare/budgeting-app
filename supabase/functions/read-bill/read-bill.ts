@@ -23,6 +23,11 @@ type Setup = {
 
 const defaultModel = 'qwen/qwen3.8-27b';
 const maxImageLength = 8_000_000;
+/**
+ * How freely the model picks its words, for the first try and the second. Groq advises 0.5 to 0.7: always taking the
+ * likeliest word, which 0 does, can get it stuck writing the same item over and over.
+ */
+const temperatures = [0.5, 0.7];
 
 const text = { type: 'string' };
 const object = (properties: Record<string, unknown>) => ({
@@ -36,7 +41,8 @@ const schema = object({
   shop: text,
   date: text,
   currency: text,
-  items: { type: 'array', items: object({ name: text, quantity: text, price: text, discount: text }) },
+  // Counting the items helps the model keep its place. Nothing else uses `line`.
+  items: { type: 'array', items: object({ line: { type: 'integer' }, name: text, quantity: text, price: text, discount: text }) },
   bill_discount: text,
   tax: text,
   tip: text,
@@ -51,7 +57,9 @@ Amounts:
 - If you cannot read something, leave it empty. Never guess.
 
 Items:
-- One entry per printed line, in order, with its name as printed. Do not merge or skip lines.
+- Go down the bill once, from the first item to the last. One entry per printed item, in order, with its name as printed. Do not merge, skip or repeat items, and stop after the last one.
+- line counts the entries: 1, 2, 3 and so on.
+- A line such as "2 x 0.99" or "0.418 kg x 5.00" under an item says how much of it was bought, and is not an entry of its own.
 - price is the full price of the line before any discount. For "2 x 1.50  3.00" the price is 3.00, and the name keeps the quantity: "Milk 2 x 1.50".
 - quantity is how much was bought, only if it is printed: "0.532 kg" for a weighed item, "2" for "2 x 1.50", "500 g" if the name has a pack size, "2 x 500 g" if both are printed. Otherwise leave it empty.
 - discount is money taken off that one item, as a positive amount, else empty. A discount line printed under an item belongs to that item and is not an entry of its own.
@@ -82,6 +90,21 @@ export async function readBill(body: unknown, setup: Setup): Promise<ReadBillRes
   const refused = await setup.allow(household);
   if (refused) return { error: refused };
 
+  const first = await ask(image, temperatures[0], setup);
+  if ('error' in first && !first.stuck) return { error: first.error };
+  if ('bill' in first && addsUp(first.bill) !== false && !isStuck(first.bill)) return first;
+
+  // Something was missed, misread or repeated, or the bill itself does not add up. One more look, then the better of the two.
+  const second = await ask(image, temperatures[1], setup);
+  const usable = [second, first].flatMap((answer) => ('bill' in answer && !isStuck(answer.bill) ? [answer.bill] : []));
+  const best = usable.find((bill) => addsUp(bill)) ?? usable.at(-1);
+  if (best) return { bill: best };
+  return { error: 'error' in first ? first.error : 'error' in second ? second.error : 'scan_failed' };
+}
+
+type Answer = { bill: RawBill } | { error: string; /** It wrote until it ran out of room, so a second try may help. */ stuck?: boolean };
+
+async function ask(image: string, temperature: number, setup: Setup): Promise<Answer> {
   try {
     const response = await (setup.fetch ?? fetch)('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
@@ -89,7 +112,8 @@ export async function readBill(body: unknown, setup: Setup): Promise<ReadBillRes
       signal: AbortSignal.timeout(60_000),
       body: JSON.stringify({
         model: setup.model || defaultModel,
-        temperature: 0,
+        temperature,
+        top_p: 0.8,
         reasoning_effort: 'none',
         max_completion_tokens: 16_000,
         response_format: { type: 'json_schema', json_schema: { name: 'bill', strict: true, schema } },
@@ -111,11 +135,34 @@ export async function readBill(body: unknown, setup: Setup): Promise<ReadBillRes
     }
     const choice = (await response.json()).choices[0];
     // A list that was cut off would silently miss items.
-    if (choice.finish_reason === 'length') return { error: 'scan_too_long' };
+    if (choice.finish_reason === 'length') return { error: 'scan_too_long', stuck: true };
     const bill = JSON.parse(choice.message.content) as RawBill;
     return bill.is_bill && bill.items.length > 0 ? { bill } : { error: 'scan_no_items' };
   } catch (e) {
     console.error('Reading a bill failed:', (e as Error).name);
     return { error: 'scan_failed' };
   }
+}
+
+/** An amount in ten-thousandths, so that adding is exact. Undefined if it is not one plain amount. */
+function exact(amount: string): number | undefined {
+  const parts = /^(-?)(\d+)(?:\.(\d{1,4}))?$/.exec(amount.trim() || '0');
+  return parts ? Number(`${parts[1]}${parts[2]}${(parts[3] ?? '').padEnd(4, '0')}`) : undefined;
+}
+
+/** Whether the items come to the printed total. Undefined if there is no total to compare with. */
+function addsUp(bill: RawBill): boolean | undefined {
+  const total = exact(bill.total);
+  if (!bill.total.trim() || total === undefined) return undefined;
+  const added = [bill.tax, bill.tip, ...bill.items.map((i) => i.price)].map(exact);
+  const taken = [bill.bill_discount, ...bill.items.map((i) => i.discount)].map(exact);
+  if ([...added, ...taken].includes(undefined)) return false;
+  // Discounts are asked for as positive amounts, but do not always come that way.
+  return added.reduce((sum: number, a) => sum + a!, 0) - taken.reduce((sum: number, a) => sum + Math.abs(a!), 0) === total;
+}
+
+/** The same few items over and over, for a total they do not come to. Real bills repeat an item too, but not like this. */
+function isStuck(bill: RawBill): boolean {
+  const different = new Set(bill.items.map((i) => [i.name, i.price, i.discount].join('|'))).size;
+  return bill.items.length >= 12 && different * 3 <= bill.items.length && !addsUp(bill);
 }

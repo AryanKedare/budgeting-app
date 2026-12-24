@@ -101,6 +101,60 @@ describe('asking Groq to read a bill', () => {
     assert.equal(request.response_format.json_schema.strict, true);
   });
 
+  // What a supermarket receipt looks like: a discount on one item, some bought twice, one by weight.
+  const shopping = raw({
+    items: [
+      item('2.10', '0.84', 'Orange juice'),
+      item('1.19', '', 'Bread'),
+      item('1.98', '', 'Biscuits 2 x 0.99', '2'),
+      item('2.09', '', 'Ginger 0.418 kg x 5.00', '0.418 kg'),
+      item('0.99', '', 'Onions'),
+    ],
+    total: '7.51',
+  });
+  const stuck = { ...shopping, items: Array.from({ length: 127 }, () => shopping.items[0]) };
+  const wrong = { ...shopping, items: shopping.items.slice(1) };
+  /** Gives each answer in turn. */
+  const answers = (...replies: (() => Response)[]) => () => replies.shift()!();
+
+  test('a bill that adds up is asked for once, and never with a temperature that repeats itself', async () => {
+    const { result, sent } = await run(answer(shopping));
+    assert.deepEqual(result, { bill: shopping });
+    assert.equal(sent.length, 1);
+    assert.ok(JSON.parse(sent[0].init.body as string).temperature >= 0.5);
+  });
+
+  test('one item over and over is read again, and never reaches the form', async () => {
+    const again = await run(answers(answer(stuck), answer(shopping)));
+    assert.deepEqual(again.result, { bill: shopping });
+    assert.equal(again.sent.length, 2);
+    assert.deepEqual((await run(answers(answer(stuck, 'length'), answer(shopping)))).result, { bill: shopping });
+    assert.deepEqual((await run(answers(answer(stuck), answer(stuck)))).result, { error: 'scan_failed' });
+    assert.deepEqual((await run(answers(answer(stuck), answer(wrong)))).result, { bill: wrong });
+  });
+
+  test('items that miss the total are read again, and the better answer wins', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    assert.deepEqual((await run(answers(answer(wrong), answer(shopping)))).result, { bill: shopping });
+    // Neither adds up, or the second try fails: the person sees the first, with the form's warning.
+    const other = { ...shopping, items: shopping.items.slice(2) };
+    assert.deepEqual((await run(answers(answer(wrong), answer(other)))).result, { bill: wrong });
+    assert.deepEqual((await run(answers(answer(wrong), () => new Response('', { status: 429 })))).result, { bill: wrong });
+  });
+
+  test('the same thing bought many times is not mistaken for that', async () => {
+    const crate = raw({ items: Array.from({ length: 24 }, () => item('0.99', '', 'Water')), total: '23.76' });
+    const { result, sent } = await run(answer(crate));
+    assert.deepEqual(result, { bill: crate });
+    assert.equal(sent.length, 1);
+  });
+
+  test('without a readable total the items are taken as they are', async () => {
+    const { result, sent } = await run(answer({ ...shopping, total: '' }));
+    assert.deepEqual(result, { bill: { ...shopping, total: '' } });
+    assert.equal(sent.length, 1);
+  });
+
   test('does not tell Groq which household is asking', async () => {
     const household = '1ba8fabb-a65c-41b6-a87c-0c12e10aaca6';
     const { sent } = await run(answer(raw()), {}, { ...body, household });
