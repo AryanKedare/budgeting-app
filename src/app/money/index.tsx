@@ -2,23 +2,34 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { EntryRow } from '@/components/entry-row';
+import { EntryRow, MoveRow } from '@/components/entry-row';
 import { Headline } from '@/components/headline';
 import { Icon } from '@/components/icon';
+import { MoneyFlow, PlanMeters } from '@/components/money-flow';
+import { RecurringRow } from '@/components/recurring-row';
 import { BudgetMeter, CategoryBars, MonthColumns, SplitLegend } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, Columns, Empty, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { Button, Card, Chip, Columns, Empty, ErrorText, IconTile, Line, Loading, Row, Screen } from '@/components/ui';
 import { look, Radius, Spacing } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar, useWide } from '@/hooks/use-wide';
 import { addMonths, isDate, localDate, showMonth } from '@/lib/dates';
 import { compare, formatMoney, type Decimal } from '@/lib/money';
-import { getMonth } from '@/lib/personal';
-import { currenciesOf, lastMonths, reportFor, type Entry } from '@/lib/report';
+import { getMonth, listOwnCategories, listOwnRecurring } from '@/lib/personal';
+import { currenciesOf, flowOf, lastMonths, reportFor, type Entry } from '@/lib/report';
 
 /** How many expenses a phone shows before asking for the rest. */
 const firstFew = 8;
+/** How many recurring payments to show here. The rest is a tap away. */
+const nextFew = 3;
+
+/** The month, with what repeats once the database knows about that. */
+async function loadMonth(month: string) {
+  const report = await getMonth(month);
+  const [recurring, categories] = report.parts ? await Promise.all([listOwnRecurring(), listOwnCategories()]) : [[], []];
+  return { report, recurring, categories };
+}
 
 export default function YourMoney() {
   const params = useLocalSearchParams<{ month?: string }>();
@@ -31,14 +42,14 @@ export default function YourMoney() {
   const count = wide ? 12 : 6;
   const last = month <= today && month > addMonths(today, -count) ? today : month;
   const load = useCallback(async () => {
-    const [report, latest] = await Promise.all([getMonth(month), last === month ? null : getMonth(last)]);
-    return { month, report, trend: latest ?? report };
+    const [shown, latest] = await Promise.all([loadMonth(month), last === month ? null : getMonth(last)]);
+    return { month, ...shown, trend: latest ?? shown.report };
   }, [month, last]);
   const { data, error, reload } = useLoader(load);
   const open = (date: string) => router.setParams({ month: date });
 
   const heading = <MonthBar month={month} today={today} onChange={open} />;
-  const action = { label: 'Add expense', icon: 'add', onPress: () => router.push('/money/add') } as const;
+  const action = { label: 'Add', icon: 'add', onPress: () => router.push('/money/add') } as const;
   if (!data || data.month !== month) {
     return (
       <Screen narrow={!wide} action={action} onRefresh={reload}>
@@ -54,36 +65,79 @@ export default function YourMoney() {
   const report = reportFor(data.report, currency);
   const months = lastMonths(data.trend, currency, last, count);
   const isOwn = currency === data.report.currency;
-  const [whole, ...parts] = [report.budgets.find((b) => b.category === null), ...report.budgets.filter((b) => b.category !== null)];
+  const [whole, ...byCategory] = [report.budgets.find((b) => b.category === null), ...report.budgets.filter((b) => b.category !== null)];
 
-  const summary = (
+  const flow = flowOf(data.report, currency);
+  const { parts } = data.report;
+  const canPlan = isOwn && month >= today;
+  const hasFlow = flow.moves.length > 0;
+  const summary = hasFlow ? (
+    <Card>
+      <Headline label="You received" figure={show(flow.received)} art="piggy" />
+      <MoneyFlow flow={flow} currency={currency} />
+      {compare(flow.received, '0') === 0 && canPlan ? (
+        <Button kind="secondary" icon="income" label="Add your income" onPress={() => router.push('/money/add?what=income')} />
+      ) : null}
+    </Card>
+  ) : (
     <Card>
       <Headline label={month > today ? 'You will have spent' : 'You spent'} figure={show(report.total)} art="coin" />
       <SplitLegend amounts={report} show={show} />
+      {parts && canPlan ? (
+        <>
+          <ThemedText type="small" themeColor="textSecondary">
+            Add your salary to see what part goes to spending, savings, mortgage and investments.
+          </ThemedText>
+          <Button kind="secondary" icon="income" label="Add your income" onPress={() => router.push('/money/add?what=income&repeats=1')} />
+        </>
+      ) : null}
     </Card>
   );
   // A budget can only be changed from this month on, so earlier months just show the one they had.
-  const canChange = isOwn && month >= today;
-  const budgets = canChange || report.budgets.length > 0 ? (
+  const hasBudget = report.budgets.length > 0 || flow.expected !== null || flow.parts.some((p) => p.planned);
+  const budgets = canPlan || hasBudget ? (
     <Card title="Budget">
+      <PlanMeters flow={flow} currency={currency} />
       {whole ? <BudgetMeter budget={whole} currency={currency} /> : null}
-      {parts.map((b) => (b ? <BudgetMeter key={b.category} budget={b} currency={currency} /> : null))}
-      {report.budgets.length === 0 ? (
+      {byCategory.map((b) => (b ? <BudgetMeter key={b.category} budget={b} currency={currency} /> : null))}
+      {hasBudget ? null : (
         <ThemedText themeColor="textSecondary">
-          Set how much you want to spend each month, on everything or on one category, and see here what is left.
+          {parts
+            ? 'Decide what part of your money goes to spending, savings, mortgage, investments or something of your own, and see here how it is going.'
+            : 'Set how much you want to spend each month, on everything or on one category, and see here what is left.'}
         </ThemedText>
-      ) : null}
-      {canChange ? (
+      )}
+      {canPlan ? (
         <Button
           kind="secondary"
-          label={report.budgets.length > 0 ? 'Change budgets' : 'Set a budget'}
+          label={hasBudget ? 'Change budget' : 'Set a budget'}
           onPress={() => router.push('/money/budgets')}
         />
       ) : null}
     </Card>
   ) : null;
+  const recurring = parts && month >= today ? (
+    <Card title="Recurring" list>
+      {data.recurring.slice(0, nextFew).map((item) => (
+        <RecurringRow key={item.id} item={item} categories={data.categories} parts={parts} />
+      ))}
+      {data.recurring.length > 0 ? (
+        <Row
+          title={data.recurring.length > nextFew ? `See all ${data.recurring.length}` : 'See and add more'}
+          href="/money/recurring"
+        />
+      ) : (
+        <Row
+          leading={<IconTile name="bills" />}
+          title="Add what repeats"
+          subtitle="Salary, insurance, mobile bill: each adds itself when it is due"
+          href="/money/recurring"
+        />
+      )}
+    </Card>
+  ) : null;
   const categories = report.categories.length > 0 ? (
-    <Card title="Where it went">
+    <Card title="What you spent it on">
       <CategoryBars categories={report.categories} currency={currency} />
     </Card>
   ) : null;
@@ -95,7 +149,7 @@ export default function YourMoney() {
   const paid = compare(report.paid.total, '0') > 0 || compare(report.paid.received, '0') > 0 ? (
     <Card title="What you paid">
       <ThemedText type="small" themeColor="textSecondary">
-        Money that left your accounts: your own expenses, shared bills you paid for everybody, and what you paid back.
+        {`Money that left your accounts: your own expenses, shared bills you paid for everybody, ${hasFlow ? 'what you paid back, and what went to savings and other parts.' : 'and what you paid back.'}`}
       </ThemedText>
       {report.paid.accounts.map((a) => (
         <Line key={a.name ?? ''} label={a.name ?? 'Account not noted'} value={show(a.amount)} />
@@ -105,7 +159,16 @@ export default function YourMoney() {
     </Card>
   ) : null;
   // A new list for each month and currency, so "show all" starts again.
-  const entries = <Entries key={`${month}${currency}`} entries={report.entries} month={month} all={wide} />;
+  const entries = (
+    <Entries key={`${month}${currency}`} entries={report.entries} automatic={data.report.automatic} month={month} all={wide} />
+  );
+  const moves = hasFlow ? (
+    <Card title="Income and savings" list>
+      {flow.moves.map((m) => (
+        <MoveRow key={m.id} move={m} parts={parts ?? []} />
+      ))}
+    </Card>
+  ) : null;
 
   const pick = currencies.length > 1 ? (
     <View role="group" aria-label="Currency" style={styles.chips}>
@@ -135,6 +198,7 @@ export default function YourMoney() {
           main={
             <>
               {trend}
+              {moves}
               {entries}
             </>
           }
@@ -142,6 +206,7 @@ export default function YourMoney() {
             <>
               {summary}
               {budgets}
+              {recurring}
               {categories}
               {paid}
             </>
@@ -151,7 +216,9 @@ export default function YourMoney() {
         <>
           {summary}
           {budgets}
+          {recurring}
           {categories}
+          {moves}
           {entries}
           {trend}
           {paid}
@@ -197,9 +264,9 @@ function MonthBar({ month, today, onChange }: { month: string; today: string; on
   );
 }
 
-type EntriesProps = { entries: Entry[]; month: string; all: boolean };
+type EntriesProps = { entries: Entry[]; /** The ones that added themselves. */ automatic?: string[]; month: string; all: boolean };
 
-function Entries({ entries, month, all }: EntriesProps) {
+function Entries({ entries, automatic, month, all }: EntriesProps) {
   const [opened, setOpened] = useState(false);
   if (entries.length === 0) {
     return (
@@ -211,9 +278,9 @@ function Entries({ entries, month, all }: EntriesProps) {
   const shown = all || opened ? entries : entries.slice(0, firstFew);
   return (
     <>
-      <Card title="Everything this month" list>
+      <Card title="Everything you spent on" list>
         {shown.map((e) => (
-          <EntryRow key={e.id} entry={e} />
+          <EntryRow key={e.id} entry={e} automatic={automatic?.includes(e.id)} />
         ))}
       </Card>
       {shown.length < entries.length ? (

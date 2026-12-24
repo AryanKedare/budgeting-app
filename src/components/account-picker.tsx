@@ -12,6 +12,8 @@ type Props = {
   /** The signed-in user, who can add accounts of their own here. */
   me?: string;
   account: string | null;
+  /** Instead of "You paid from", for money that came in. */
+  label?: string;
   /** Name kept on an expense whose account has since been removed. */
   keptName?: string | null;
   onChange: (account: string | null) => void;
@@ -19,7 +21,7 @@ type Props = {
 };
 
 /** "Paid from": which of the payer's accounts the money came out of. Optional. */
-export function AccountPicker({ money, payer, me, account, keptName, onChange, reload }: Props) {
+export function AccountPicker({ money, payer, me, account, label, keptName, onChange, reload }: Props) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
   const { run, busy, error } = useAction();
@@ -31,6 +33,8 @@ export function AccountPicker({ money, payer, me, account, keptName, onChange, r
   const hidden = account && !accounts.some((a) => a.id === account);
   if (accounts.length === 0 && !isMe && !hidden && !keptName) return null;
 
+  const words = label ?? `${isMe ? 'You' : payer.name} paid from`;
+  const spoken = label ?? 'Paid from';
   const add = () =>
     run(async () => {
       const created = await addAccount(name.trim());
@@ -42,10 +46,10 @@ export function AccountPicker({ money, payer, me, account, keptName, onChange, r
 
   return (
     <View style={styles.wrap}>
-      <ChipRow label={`${isMe ? 'You' : payer.name} paid from (optional)`}>
+      <ChipRow label={`${words} (optional)`}>
         <Chip
           label={!account && keptName ? keptName : 'Not set'}
-          accessibilityLabel={!account && keptName ? `Paid from ${keptName}` : 'Account not set'}
+          accessibilityLabel={!account && keptName ? `${spoken} ${keptName}` : 'Account not set'}
           selected={!account}
           onPress={() => {
             if (account) onChange(null);
@@ -56,7 +60,7 @@ export function AccountPicker({ money, payer, me, account, keptName, onChange, r
           <Chip
             key={a.id}
             label={a.name}
-            accessibilityLabel={`Paid from ${a.name}`}
+            accessibilityLabel={`${spoken} ${a.name}`}
             selected={account === a.id}
             onPress={() => onChange(a.id)}
           />

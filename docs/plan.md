@@ -32,6 +32,13 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   - Each currency has its own report. Nothing is converted or added across currencies.
 - **Budgets** are per month, for everything together or one category, in your own currency. A change counts from the
   current month on, so earlier months keep the budget they had.
+- **Income and parts:** a month's income is spent, put in a part, or left over, and each amount counts once. Parts start
+  as Savings, Mortgage and Investments, and people add their own. Money put in a part is not spending. The plan says how
+  much you expect to receive and to put in each part, and like budgets it never rewrites earlier months. It only records
+  what the person types: no advice, and no money is moved.
+- **Your own recurring payments** (salary, insurance, a mobile bill, savings) add themselves on the day they are due,
+  where you are, unlike household bills, which somebody always confirms. Each date is added once; deleting that entry
+  keeps it deleted. A first date in the past adds the ones since then, up to a year back.
 - **Accounts** are nicknames ("HDFC card"), never account numbers. By default the people you live with
   can pick your account when they record something you paid for; you can make an account private. Its
   name always shows on shared expenses it was used for.
@@ -139,7 +146,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 5. **Grocery list and notifications (built; needs the README's setup to reach phones):** anyone adds items; the household is notified straight away,
    after a delay, or at a set time such as 9 am the next day. Set per household; each person can
    mute or change their own. Android first. Recurring bills that are due use the same notifications.
-6. **Personal budgets and reports (built):** private expenses, budgets, and a monthly report of personal
+6. **Personal budgets and reports (built):** private expenses, income, recurring payments, budgets, a plan for each part of your money, and a monthly report of personal
    plus household spending. Charts use the space on big screens.
 7. **Trips and platform design (built; not yet seen on a real iPhone or Android phone):** shared spaces with a last day,
    Apple's design on iPhone and Material 3 on Android.

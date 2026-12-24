@@ -8,6 +8,7 @@ const drawings = {
   key: require('@/assets/art/key.svg'),
   loaf: require('@/assets/art/loaf.svg'),
   milk: require('@/assets/art/milk.svg'),
+  piggy: require('@/assets/art/piggy.svg'),
   pizza: require('@/assets/art/pizza.svg'),
   suitcase: require('@/assets/art/suitcase.svg'),
 };

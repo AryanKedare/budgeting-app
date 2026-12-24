@@ -165,6 +165,15 @@ export const PeopleColors = {
 } as const;
 export const ExtraPersonColor = { light: '#66737B', dark: '#A9B7BF' } as const;
 
+/**
+ * One colour per part of your money, such as savings, in the order they were added. They follow `own`
+ * and `shared` in the same bar, and all were checked together. Any more than these are grey.
+ */
+export const PartColors = {
+  light: ['#F47230', '#257DE0', '#F2A600', '#EE7FAC', '#008A17'],
+  dark: ['#E76624', '#338CED', '#D28E05', '#E24D8B', '#0AAC23'],
+} as const;
+
 const ink = '#0B1013';
 
 function luminance(hex: string) {

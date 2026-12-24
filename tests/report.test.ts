@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { addMonths } from '../src/lib/dates.ts';
-import { currenciesOf, lastMonths, reportFor, ticksFor, type Entry, type Month } from '../src/lib/report.ts';
+import { add, compare } from '../src/lib/money.ts';
+import { currenciesOf, flowOf, lastMonths, percentOf, reportFor, ticksFor, type Entry, type Month, type Move } from '../src/lib/report.ts';
 
 const entry = (changes: Partial<Entry>): Entry => ({
   id: Math.random().toString(),
@@ -126,4 +127,48 @@ test('chart scales use round numbers and leave no bar outside', () => {
     const ticks = ticksFor(n);
     assert.ok(ticks.at(-1)! >= n && ticks.length >= 3 && ticks.length <= 5, `${n}: ${ticks}`);
   }
+});
+
+const move = (amount: string, part: string | null, changes: Partial<Move> = {}): Move => ({
+  id: Math.random().toString(), part, title: 'Something', moved_on: '2026-12-01', currency: 'EUR', amount, account_name: null, automatic: false, ...changes,
+});
+const parts = ['Savings', 'Mortgage', 'Car'].map((name, i) => ({ id: `p${i}`, name, icon: null, removed: i === 2 }));
+const withIncome: Month = {
+  ...month,
+  parts,
+  moves: [move('100.005', null), move('20.10', null), move('9000', null, { currency: 'INR' }), move('30.00', 'p1', { account_name: 'HDFC card' }), move('5', 'p2')],
+  plan: [{ part: null, currency: 'EUR', amount: '150' }, { part: 'p0', currency: 'EUR', amount: '40' }, { part: 'p1', currency: 'INR', amount: '1' }],
+};
+
+test('says where the income went, counting every amount once', () => {
+  const flow = flowOf(withIncome, 'EUR');
+  assert.deepEqual([flow.received, flow.spent, flow.aside, flow.left], ['120.105', '53.645', '35.00', '31.460']);
+  assert.equal(flow.expected, '150');
+  // Shown when something went there or was planned, and always in the same place, so with the same colour.
+  assert.deepEqual(flow.parts.map((p) => [p.name, p.amount, p.planned, p.place]), [
+    ['Savings', '0', '40', 0], ['Mortgage', '30.00', null, 1], ['Car', '5', null, 2],
+  ]);
+  assert.equal(flowOf({ ...withIncome, moves: [] }, 'EUR').left, '-53.645');
+});
+
+test('money put in a part leaves an account, and is not spending', () => {
+  const [before, after] = [reportFor(month, 'EUR'), reportFor(withIncome, 'EUR')];
+  assert.equal(after.total, before.total);
+  assert.equal(compare(after.paid.total, add(before.paid.total, '35.00')), 0);
+  assert.deepEqual(currenciesOf({ ...withIncome, entries: [], months: [], repayments: [] }), ['EUR', 'INR']);
+});
+
+test('works before the database knows about income', () => {
+  const flow = flowOf(month, 'EUR');
+  assert.deepEqual([flow.received, flow.expected, flow.parts, flow.moves], ['0', null, [], []]);
+});
+
+test('percentages say when they are not exact', () => {
+  assert.equal(percentOf('250', '1000.00'), '25%');
+  assert.equal(percentOf('1', '3'), '≈33%');
+  assert.equal(percentOf('2', '3'), '≈67%');
+  assert.equal(percentOf('0.01', '3000'), 'under 1%');
+  assert.equal(percentOf('0', '3000'), '0%');
+  assert.equal(percentOf('3', '2'), '150%');
+  assert.equal(percentOf('3', '0'), null);
 });

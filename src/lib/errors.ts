@@ -15,6 +15,10 @@ const messages: Record<string, string> = {
   not_your_expense: 'Only the person who added this expense, or an admin, can change it.',
   changed_elsewhere: 'Somebody else changed this expense while you were editing. Go back and open it again.',
   expense_gone: 'This expense has been deleted.',
+  entry_gone: 'This has been deleted.',
+  unknown_part: 'That part has been removed. Choose another one.',
+  part_exists: 'You already have a part with that name.',
+  starts_too_early: 'The first date is more than a year ago. Choose a later one.',
   no_items: 'Add at least one item.',
   item_needs_people: 'Choose who shares every item.',
   discount_too_big: 'A discount cannot be more than the price.',
@@ -65,5 +69,6 @@ export function errorMessage(error: unknown): string {
   if (message.includes('account_name_not_a_number')) return 'Use a nickname, not the account or card number.';
   if (message.includes('trip_dates')) return 'A trip cannot end before it starts.';
   if (message.includes('personal_categories_name_idx')) return messages.category_exists;
+  if (message.includes('personal_parts_name_idx')) return messages.part_exists;
   return messages[message] ?? message;
 }

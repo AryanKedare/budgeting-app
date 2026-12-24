@@ -1,21 +1,16 @@
-import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
 
-import { OwnExpenseForm } from '@/components/own-expense-form';
+import { OwnMoneyForm } from '@/components/own-money-form';
 import { ThemedText } from '@/components/themed-text';
 import { ErrorText, Loading, Screen } from '@/components/ui';
 import { useLoader } from '@/hooks/use-loader';
 import { addMonths } from '@/lib/dates';
-import { listOwnAccounts } from '@/lib/expenses';
-import { getProfile } from '@/lib/households';
-import { listOwnCategories } from '@/lib/personal';
+import { getChoices } from '@/lib/personal';
 
-export default function AddOwnExpense() {
-  const load = useCallback(async () => {
-    const [profile, categories, accounts] = await Promise.all([getProfile(), listOwnCategories(), listOwnAccounts()]);
-    return { me: profile.id, currency: profile.currency, categories, accounts };
-  }, []);
-  const { data, error, reload } = useLoader(load);
+/** `/money/add?what=income` starts with income, and `repeats` with something that adds itself. */
+export default function AddOwnMoney() {
+  const { what, repeats } = useLocalSearchParams<{ what?: string; repeats?: string }>();
+  const { data, error, reload } = useLoader(getChoices);
 
   return (
     <Screen>
@@ -24,13 +19,16 @@ export default function AddOwnExpense() {
       </ThemedText>
       <ErrorText>{error}</ErrorText>
       {data ? (
-        <OwnExpenseForm
+        <OwnMoneyForm
           {...data}
+          start={{ what: what === 'income' && data.parts ? 'income' : undefined, repeats: Boolean(repeats && data.parts) }}
           reload={reload}
-          onSaved={({ id, date, billFailed }) =>
-            billFailed
-              ? router.replace(`/money/expense/${id}?bill=failed`)
-              : router.dismissTo({ pathname: '/money', params: { month: addMonths(date, 0) } })
+          onSaved={({ id, date, repeats: isRecurring, billFailed }) =>
+            isRecurring
+              ? router.dismissTo('/money/recurring')
+              : billFailed
+                ? router.replace(`/money/expense/${id}?bill=failed`)
+                : router.dismissTo({ pathname: '/money', params: { month: addMonths(date, 0) } })
           }
         />
       ) : error ? null : (

@@ -91,7 +91,7 @@ export function BudgetMeter({ budget, currency }: { budget: Budget & { spent: De
   return (
     <View style={styles.meter}>
       <View style={styles.words}>
-        <ThemedText style={styles.shrink}>{budget.name ?? 'Everything together'}</ThemedText>
+        <ThemedText style={styles.shrink}>{budget.name ?? 'All spending'}</ThemedText>
         <ThemedText type="strong" themeColor={over ? 'danger' : 'text'} style={styles.figures}>
           {over ? `${show(budget.left)} over` : `${show(budget.left)} left`}
         </ThemedText>

@@ -28,6 +28,7 @@ const symbols = {
   signOut: symbol('rectangle.portrait.and.arrow.right', 'logout'),
   settle: symbol('arrow.left.arrow.right', 'swap_horiz'),
   store: symbol('storefront', 'storefront'),
+  income: symbol('arrow.down.circle', 'arrow_circle_down'),
 
   // Categories: these names are stored in the database.
   home: symbol('house', 'home'),
@@ -54,16 +55,19 @@ const symbols = {
   shopping: symbol('bag', 'shopping_bag'),
   health: symbol('cross.case', 'medical_services'),
   travel: symbol('airplane', 'flight'),
+  savings: symbol('banknote', 'savings'),
+  mortgage: symbol('building.columns', 'account_balance'),
+  investments: symbol('chart.line.uptrend.xyaxis', 'trending_up'),
 };
 
 export type IconName = keyof typeof symbols;
 /** The same kind of thing has the same colour everywhere. What is not here, such as "add", stays quiet. */
 export const toneOf: { [name in IconName]?: Tone } = {
-  groceries: 'mint', shopping: 'mint', store: 'mint',
+  groceries: 'mint', shopping: 'mint', store: 'mint', income: 'mint', investments: 'mint',
   restaurant: 'coral', takeaway: 'coral', coffee: 'coral', health: 'coral',
   travel: 'stage', transport: 'stage', fuel: 'stage', parking: 'stage',
-  home: 'sky', furniture: 'sky', cleaning: 'sky', repairs: 'sky', water: 'sky', expenses: 'sky',
-  rent: 'sun', electricity: 'sun', gas: 'sun', money: 'sun',
+  home: 'sky', furniture: 'sky', cleaning: 'sky', repairs: 'sky', water: 'sky', expenses: 'sky', mortgage: 'sky',
+  rent: 'sun', electricity: 'sun', gas: 'sun', money: 'sun', savings: 'sun',
   bills: 'lilac', wifi: 'lilac', phone: 'lilac', insurance: 'lilac', subscriptions: 'lilac', fun: 'lilac',
 };
 /** For Apple's own controls, which take a symbol's name instead of a picture. */

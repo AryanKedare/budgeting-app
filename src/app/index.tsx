@@ -8,7 +8,7 @@ import { Icon, isIcon } from '@/components/icon';
 import { BudgetMeter, MonthColumns } from '@/components/spending-charts';
 import { Sheets } from '@/components/stage';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
+import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, IconTile, Line, Loading, Row, Screen } from '@/components/ui';
 import { heroEnd, Palettes } from '@/constants/palette';
 import { look, Radius, Spacing } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
@@ -22,7 +22,7 @@ import { compare, formatMoney } from '@/lib/money';
 import { balanceIn, paymentsOf, positionsOf, type Books } from '@/lib/overview';
 import { getMonth } from '@/lib/personal';
 import { listBills } from '@/lib/recurring';
-import { lastMonths, reportFor, type Month } from '@/lib/report';
+import { flowOf, lastMonths, reportFor, type Month } from '@/lib/report';
 import { daysBetween, describeDue } from '@/lib/schedule';
 import { useSession } from '@/lib/session';
 import { showStage, sortSpaces } from '@/lib/trips';
@@ -137,7 +137,7 @@ export default function Home() {
   const latest = data && data.month.entries.length > 0 ? (
     <Card title={`Latest in ${showMonth(thisMonth)}`} list>
       {data.month.entries.slice(0, few.entries).map((e) => (
-        <EntryRow key={e.id} entry={e} elsewhere />
+        <EntryRow key={e.id} entry={e} automatic={data.month.automatic?.includes(e.id)} elsewhere />
       ))}
     </Card>
   ) : null;
@@ -259,6 +259,8 @@ function Spent({ month, thisMonth }: { month: Month; thisMonth: string }) {
   const report = reportFor(month, currency);
   const months = lastMonths(month, currency, thisMonth, 6);
   const whole = report.budgets.find((b) => b.category === null);
+  const { received, left } = flowOf(month, currency);
+  const over = compare(left, '0') < 0;
   const open = (date: string) => router.push(`/money?month=${date}`);
   return (
     <Card>
@@ -273,6 +275,12 @@ function Spent({ month, thisMonth }: { month: Month; thisMonth: string }) {
         </ThemedText>
       )}
       {whole ? <BudgetMeter budget={whole} currency={currency} /> : null}
+      {compare(received, '0') > 0 ? (
+        <View>
+          <Line label="You received" value={formatMoney(received, currency)} />
+          <Line strong label={over ? 'More out than in' : 'Left over'} value={formatMoney(plain(left), currency)} />
+        </View>
+      ) : null}
       <Button kind="secondary" label="Open your money" onPress={() => router.push('/money')} />
     </Card>
   );

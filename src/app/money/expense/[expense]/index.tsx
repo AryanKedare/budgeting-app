@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { BillsCard } from '@/components/bills-card';
 import { confirm } from '@/components/confirm';
 import { ThemedText } from '@/components/themed-text';
-import { Actions, Button, Card, ErrorText, Line, Loading, Screen } from '@/components/ui';
+import { Actions, Button, Card, ErrorText, Line, Loading, Row, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { addMonths, showDate } from '@/lib/dates';
@@ -57,6 +57,11 @@ export default function OwnExpenseScreen() {
         <Line label="Paid from" value={expense.account_name ?? 'Not set'} />
         {expense.note ? <ThemedText>{expense.note}</ThemedText> : null}
       </Card>
+      {expense.recurring ? (
+        <Card list>
+          <Row title="Added by itself" subtitle="Change or stop what repeats" href={`/money/recurring/${expense.recurring}`} />
+        </Card>
+      ) : null}
       <BillsCard shelf="personal" owner={me} expense={expense.id} links={links} canEdit reload={reload} />
       <ErrorText>{deleting.error}</ErrorText>
       <Actions>

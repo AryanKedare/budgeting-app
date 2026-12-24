@@ -26,7 +26,7 @@ export const legalPages = {
         title: 'What is kept',
         text: [
           'Your account: your email address, a scrambled form of your password, your name, your currency, and which version of the terms you agreed to.',
-          'What you add: households and trips, shared expenses, payments between you, grocery lists, stock and prices, recurring bills, your own expenses and budgets, notes, and photos or PDFs of bills.',
+          'What you add: households and trips, shared expenses, payments between you, grocery lists, stock and prices, recurring bills, your own expenses, income, savings and other parts of your budget, notes, and photos or PDFs of bills.',
           'Nicknames of the accounts you pay from, such as "Cash". Never enter account or card numbers; the app refuses names that look like one.',
           'If you turn on notifications: an address that belongs to the app on your phone.',
           'The app does not read your contacts, location, microphone or calendar. It sees a photo only when you take or choose one.',
@@ -36,7 +36,7 @@ export const legalPages = {
         title: 'Who can see it',
         text: [
           'People in a household see what is shared in it, and your name. People you live with can also pick the accounts you share.',
-          'Your own expenses and budgets are only shown to you, not to household admins.',
+          'Your own expenses, income and budget are only shown to you, not to household admins.',
           `${who} runs the database, so could technically reach what is in it, and only does so to fix a problem, answer a request from you or follow the law.`,
         ],
       },
@@ -180,7 +180,7 @@ export const legalPages = {
       {
         title: 'What is deleted',
         text: [
-          'Your sign-in, profile, accounts, notification settings, own expenses, budgets, and the bills attached to them.',
+          'Your sign-in, profile, accounts, notification settings, own expenses, income, budget, and the bills attached to them.',
           'Households and trips that nobody else is in, with everything in them.',
         ],
       },

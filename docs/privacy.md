@@ -13,6 +13,8 @@ personal data, or a new company. Last gone through on 24 December 2026. This is 
 | Expenses, payments, lists, stock, prices, notes | what the app is for | somebody deletes them, or the household goes |
 | Ticked-off list items | putting them back | 30 days |
 | Own expenses, categories, budgets | the monthly report | the account is deleted |
+| Income, money put in savings, a mortgage, investments or own parts, and the plan for them | showing where the month's money goes | removed by the owner, or the account is deleted |
+| Own recurring payments, with the time zone of the device that saved them | adding each on the day it is due | stopped by the owner, or the account is deleted |
 | Account nicknames | "paid from"; long numbers are refused | removed by the owner; the name stays on shared bills |
 | Photos and PDFs of bills | only if attached | removed, or the expense or account goes |
 | When a bill was scanned | the limit of 40 a day | cleared at the next scan after a day |

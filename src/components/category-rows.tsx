@@ -55,13 +55,15 @@ export function CategoryRow({ name, icon, canEdit, removing, onRename, onRemove 
   );
 }
 
-export function AddCategoryRow({ label, onAdd }: { label: string; onAdd: (name: string) => Promise<void> }) {
+type AddProps = { label: string; onAdd: (name: string) => Promise<void>; /** In a card that has room around it already. */ inCard?: boolean };
+
+export function AddCategoryRow({ label, onAdd, inCard }: AddProps) {
   const [name, setName] = useState<string>();
   const { run, busy, error } = useAction();
 
   if (name === undefined) {
     return (
-      <View style={styles.add}>
+      <View style={inCard ? styles.addInCard : styles.add}>
         <Button small kind="plain" icon="add" label={label} onPress={() => setName('')} />
       </View>
     );
@@ -72,11 +74,11 @@ export function AddCategoryRow({ label, onAdd }: { label: string; onAdd: (name: 
       setName(undefined);
     });
   return (
-    <View style={styles.edit}>
+    <View style={inCard ? styles.fields : styles.edit}>
       <Field label={label} value={name} onChangeText={setName} maxLength={40} autoFocus />
       <ErrorText>{error}</ErrorText>
       <View style={styles.buttons}>
-        <Button small label="Add" accessibilityLabel="Add category" onPress={add} busy={busy} disabled={!name.trim()} />
+        <Button small label="Add" accessibilityLabel={label} onPress={add} busy={busy} disabled={!name.trim()} />
         <Button small kind="plain" label="Cancel" onPress={() => setName(undefined)} disabled={busy} />
       </View>
     </View>
@@ -85,7 +87,9 @@ export function AddCategoryRow({ label, onAdd }: { label: string; onAdd: (name: 
 
 const styles = StyleSheet.create({
   edit: { padding: rowPadding, gap: Spacing.three },
+  fields: { gap: Spacing.three },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  // The button has room of its own around its words, which here belongs to the row.
+  // The button has room of its own around its words, which here belongs to the row or card.
+  addInCard: { flexDirection: 'row', marginLeft: look === 'web' ? -14 : -Spacing.three },
   add: { flexDirection: 'row', paddingHorizontal: rowPadding - (look === 'web' ? 14 : Spacing.three), paddingVertical: look === 'web' ? 6 : 0 },
 });
