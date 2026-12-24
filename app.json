@@ -43,6 +43,13 @@
           "photosPermission": "Household lets you attach photos of your bills.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#0B5C7A"
+        }
       ]
     ],
     "experiments": {

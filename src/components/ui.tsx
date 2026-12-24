@@ -145,11 +145,13 @@ type RowProps = {
   note?: string;
   /** Opens another page, and shows an arrow. */
   href?: Href;
+  /** The page is in another section: its "back" then leads to that section's first page. */
+  elsewhere?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
 };
 
-export function Row({ leading, title, subtitle, value, note, href, onPress, accessibilityLabel }: RowProps) {
+export function Row({ leading, title, subtitle, value, note, href, elsewhere, onPress, accessibilityLabel }: RowProps) {
   const theme = useTheme();
   // Android has no arrows on rows, and a phone-sized browser needs the space for the text.
   const roomy = useSidebar();
@@ -186,7 +188,7 @@ export function Row({ leading, title, subtitle, value, note, href, onPress, acce
   const spoken = accessibilityLabel ?? [title, subtitle, value, note].filter(Boolean).join(', ');
   if (href) {
     return (
-      <Link href={href} asChild>
+      <Link href={href} withAnchor={elsewhere} asChild>
         <Pressable role="link" accessibilityLabel={spoken} style={StyleSheet.flatten(styles.row)}>
           {content}
         </Pressable>

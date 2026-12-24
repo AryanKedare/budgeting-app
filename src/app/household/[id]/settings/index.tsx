@@ -79,6 +79,12 @@ export default function HouseholdSettings() {
                 subtitle="What expenses and bills are sorted into"
                 href={`/household/${id}/settings/categories`}
               />
+              <Row
+                leading={<IconTile name="notifications" />}
+                title="Notifications"
+                subtitle="When to hear about groceries and bills"
+                href={`/household/${id}/settings/notifications`}
+              />
             </Card>
             {isAdmin ? (
               <Settings

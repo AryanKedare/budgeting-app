@@ -9,6 +9,7 @@ import { Screen } from '@/components/ui';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
+import { usePush } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 
@@ -31,6 +32,7 @@ export default function RootLayout() {
 function Navigator() {
   const theme = useTheme();
   const { session, loading } = useSession();
+  usePush(session?.user.id);
   const sidebar = useSidebar();
   const header = useHeaderOptions();
   if (loading) return null;

@@ -1,5 +1,5 @@
 import { unwrap } from '@/lib/households';
-import type { Decimal } from '@/lib/money';
+import { compare, type Decimal } from '@/lib/money';
 import { supabase } from '@/lib/supabase';
 import { comparePriced, type Priced, type Unit } from '@/lib/units';
 
@@ -32,6 +32,10 @@ export type PastPrice = Priced & {
   id: string | null;
   createdBy: string | null;
 };
+
+/** `by` added it, or got it once it is ticked off. */
+export type ListItem = { id: string; name: string; amount: string; by: string | null; at: string };
+export type GroceryList = { open: ListItem[]; got: ListItem[] };
 
 export const getGroceries = (household: string) =>
   unwrap<Groceries>(supabase.rpc('household_groceries', { target_household: household }));
@@ -73,6 +77,18 @@ export const removePrice = (id: string) => unwrap<null>(supabase.rpc('remove_pri
 
 export const cheapestFirst = (prices: StorePrice[]) => [...prices].sort(comparePriced);
 
+// The grocery list: everybody in the household can change all of it.
+
+export const getList = (household: string) =>
+  unwrap<GroceryList>(supabase.rpc('household_list', { target_household: household }));
+/** `id` is chosen by the caller, for the same reason as above. */
+export const addToList = (household: string, id: string, name: string, amount: string) =>
+  unwrap<null>(supabase.rpc('add_to_list', { target_household: household, item_id: id, name, amount }));
+export const editListItem = (id: string, name: string, amount: string) =>
+  unwrap<null>(supabase.rpc('edit_list_item', { target_item: id, name, amount }));
+export const setGot = (id: string, got: boolean) => unwrap<null>(supabase.rpc('set_got', { target_item: id, got }));
+export const removeFromList = (id: string) => unwrap<null>(supabase.rpc('remove_from_list', { target_item: id }));
+
 const plain = (name: string) => name.trim().toLowerCase();
 
 /** The item with this name, or the one a past bill had under this name. */
@@ -88,6 +104,16 @@ export function suggestProducts({ products }: Groceries, name: string): Product[
   const wanted = plain(name);
   if (wanted.length < 2) return [];
   return products.filter((p) => plain(p.name).includes(wanted) || wanted.includes(plain(p.name))).slice(0, 3);
+}
+
+/** Items to offer for the list: those that match what is typed or, before that, those that ran out. */
+export function suggestForList(products: Product[], open: ListItem[], typed: string): Product[] {
+  const wanted = plain(typed);
+  const listed = new Set(open.map((i) => plain(i.name)));
+  return products
+    .filter((p) => !listed.has(plain(p.name)))
+    .filter((p) => (wanted ? plain(p.name).includes(wanted) : compare(p.stock, '0') <= 0))
+    .slice(0, 5);
 }
 
 /** The store a scanned bill came from, if its name is one the household knows. */

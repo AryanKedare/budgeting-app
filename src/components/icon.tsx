@@ -17,6 +17,7 @@ const symbols = {
   expenses: symbol('list.bullet.rectangle', 'receipt_long'),
   households: symbol('square.grid.2x2', 'grid_view'),
   join: symbol('person.badge.plus', 'group_add'),
+  notifications: symbol('bell', 'notifications'),
   photo: symbol('photo', 'image'),
   profile: symbol('person.crop.circle', 'account_circle'),
   settle: symbol('arrow.left.arrow.right', 'swap_horiz'),

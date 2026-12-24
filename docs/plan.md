@@ -43,12 +43,23 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Stock** goes up when a grocery bill is saved, unless the person says no. Editing a bill only moves the stock by the
   difference, and deleting it takes it back out. Anybody can say what was used or what is left.
 - **Stores and items** can be renamed or removed by whoever added them, and by admins. Bills always stay.
+- **The grocery list** belongs to everybody: anyone can add, change, tick off and remove. The same thing is on it once.
+  Amounts are free text ("2 packets"), because a list is for people. Things ticked off can be put back for a week,
+  and are deleted after 30 days.
+- **When to notify** about the list: straight away, some time after the first item, at a set time, or never. An admin
+  sets it for the household; each person can choose differently. Times follow the household's clock.
+  - Items added together come in one message. "Straight away" waits a minute for the next item, five at most, and
+    skips whoever added it. The other choices are reminders, so they go to everybody.
+  - Whatever somebody has got by then is left out, and nobody hears about the same item twice.
+- **Bills due** are announced once, on the day, to the people who share or pay them. 09:00 unless changed.
+- **Sending** is done by the database itself, once a minute, through Expo's push service. That needs no secret key and no
+  extra server. Phones that no longer have the app are forgotten, and signing out disconnects the phone.
 - **Settling up** only records payments people made themselves. The app never moves money.
 
 ## Design
 
 - **Navigation:** a household has five sections: Expenses, Bills, Groceries, Settle up, Household. That is
-  the most Android allows, so the grocery list goes inside Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
+  the most Android allows, so the grocery list is at the top of Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
   small screens and a sidebar on big ones.
 - **Two columns** appear only where there is room for them beside the sidebar.
 - **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
@@ -70,7 +81,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
    - **Store price list:** each item keeps a price per store, such as rice at 2.50/kg in one store
      and 2.25/kg in another, cheapest first, with the date and past prices. Prices can be added by
      hand, and update when a grocery bill is recorded.
-5. **Grocery list and notifications:** anyone adds items; the household is notified straight away,
+5. **Grocery list and notifications (built; needs the README's setup to reach phones):** anyone adds items; the household is notified straight away,
    after a delay, or at a set time such as 9 am the next day. Set per household; each person can
    mute or change their own. Android first. Recurring bills that are due use the same notifications.
 6. **Personal budgets and reports:** private expenses, budgets, and a monthly report of personal

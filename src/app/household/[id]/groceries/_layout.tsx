@@ -8,7 +8,7 @@ export default function GroceriesLayout() {
   return (
     <SectionStack>
       <Stack.Screen name="index" options={useFirstPageOptions('Groceries')} />
-      <Stack.Screen name="add" options={{ title: 'Add item' }} />
+      <Stack.Screen name="add" options={{ title: 'Track an item' }} />
       <Stack.Screen name="stores" options={{ title: 'Stores' }} />
       <Stack.Screen name="[product]" options={{ title: 'Item' }} />
     </SectionStack>

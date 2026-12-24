@@ -9,6 +9,7 @@ export default function SettingsLayout() {
     <SectionStack>
       <Stack.Screen name="index" options={useFirstPageOptions('Household')} />
       <Stack.Screen name="categories" options={{ title: 'Categories' }} />
+      <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
     </SectionStack>
   );
 }

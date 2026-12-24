@@ -8,6 +8,7 @@ import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { addAccount, listOwnAccounts, removeAccount, setAccountShared, type OwnAccount } from '@/lib/expenses';
 import { getProfile, updateProfile, type Profile } from '@/lib/households';
+import { forgetPhone } from '@/lib/push';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
@@ -40,6 +41,7 @@ export default function ProfileScreen() {
           busy={signOut.busy}
           onPress={() =>
             signOut.run(async () => {
+              await forgetPhone();
               // This device only, so signing out here leaves other devices alone.
               const result = await supabase.auth.signOut({ scope: 'local' });
               if (result.error) throw result.error;

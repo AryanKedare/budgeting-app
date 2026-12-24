@@ -1,3 +1,4 @@
+import type { Alert } from '@/lib/alerts';
 import { supabase } from '@/lib/supabase';
 
 export type Role = 'admin' | 'member';
@@ -6,6 +7,11 @@ export type HouseholdWithRole = Household & { role: Role };
 export type Member = { userId: string; name: string; role: Role };
 export type Invite = { code: string; expiresAt: string };
 export type Profile = { id: string; display_name: string; currency: string };
+
+/** When to hear about the grocery list, and about bills that are due. */
+export type Alerts = { list_alert: Alert; bill_alert: Alert };
+/** Null follows the household. */
+export type OwnAlerts = { [K in keyof Alerts]: Alert | null };
 
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
@@ -72,9 +78,24 @@ export const joinHousehold = (code: string) =>
 export const leaveHousehold = (id: string) =>
   unwrap<null>(supabase.rpc('leave_household', { target_household: id }));
 
+export async function getAlerts(household: string): Promise<{ own: OwnAlerts; everyone: Alerts }> {
+  const { household: everyone, ...own } = await unwrap<OwnAlerts & { household: Alerts }>(
+    supabase
+      .from('household_members')
+      .select('list_alert, bill_alert, household:households(list_alert, bill_alert)')
+      .eq('household_id', household)
+      .eq('user_id', await currentUserId())
+      .single(),
+  );
+  return { own, everyone };
+}
+
+export const setOwnAlerts = (household: string, alerts: OwnAlerts) =>
+  unwrap<null>(supabase.rpc('set_my_alerts', { target_household: household, ...alerts }));
+
 // Admin only; the database enforces this.
 
-export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency'>>) =>
+export const updateHousehold = (id: string, changes: Partial<Pick<Household, 'name' | 'currency'> & Alerts>) =>
   requireChange(supabase.from('households').update(changes).eq('id', id).select('id'));
 
 export async function deleteHousehold(id: string) {
