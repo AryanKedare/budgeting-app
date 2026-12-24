@@ -8,6 +8,7 @@ import { Checkbox } from '@/components/checkbox';
 import { LegalLinks } from '@/components/legal-links';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
+import { UpdateCard } from '@/components/update-card';
 import { legalDate, minimumAge } from '@/constants/business';
 import { look, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
@@ -252,6 +253,7 @@ export default function SignIn() {
   return (
     <Screen centered>
       <View {...touches} style={styles.stack}>
+        <UpdateCard prompt />
         {look === 'ios' ? heading : cast}
         {look === 'ios' ? null : heading}
         <View>

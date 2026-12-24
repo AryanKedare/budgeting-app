@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stage } from '@/components/stage';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Screen } from '@/components/ui';
+import { UpdateCard } from '@/components/update-card';
 import { look, NarrowWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -14,6 +15,7 @@ export default function Welcome() {
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: theme.background }]}>
       <Screen centered>
+        <UpdateCard prompt />
         <View style={styles.words}>
           <ThemedText role="heading" style={styles.headline}>
             {'Split the bill,\nnot the household.'}
