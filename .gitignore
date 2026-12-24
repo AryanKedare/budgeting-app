@@ -18,6 +18,8 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *firebase-adminsdk*.json
+# Not a secret, but this repository is public. .easignore lets Expo Build have it.
+google-services.json
 
 # Metro
 .metro-health-check*

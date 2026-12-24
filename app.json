@@ -11,10 +11,12 @@
       "icon": "./assets/expo.icon",
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "infoPlist": {}
     },
     "android": {
       "package": "live.aryanprojects.household",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#0B5C7A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -66,6 +68,18 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "sitemap": false,
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "a98d4d17-a080-4b8b-b2b1-58dbc07e3e58"
+      }
+    },
+    "owner": "aryankedares-team"
   }
 }
