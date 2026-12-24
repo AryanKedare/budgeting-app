@@ -54,5 +54,6 @@ export function errorMessage(error: unknown): string {
     return 'Could not reach the server. Check your connection and try again.';
   }
   if (message.includes('account_name_not_a_number')) return 'Use a nickname, not the account or card number.';
+  if (message.includes('personal_categories_name_idx')) return messages.category_exists;
   return messages[message] ?? message;
 }

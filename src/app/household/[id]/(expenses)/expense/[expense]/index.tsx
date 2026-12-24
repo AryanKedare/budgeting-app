@@ -1,20 +1,16 @@
-import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
+import { BillsCard } from '@/components/bills-card';
 import { confirm } from '@/components/confirm';
-import { Icon } from '@/components/icon';
 import { ShareList } from '@/components/people';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Columns, ErrorText, Line, Loading, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
-import { useTheme } from '@/hooks/use-theme';
 import { useWide } from '@/hooks/use-wide';
-import { billLinks, chooseBill, photographBill, removeBill, uploadBill, type PickedBill } from '@/lib/bills';
+import { billLinks } from '@/lib/bills';
 import { findCategory, listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { deleteExpense, getExpense, getMoney } from '@/lib/expenses';
@@ -35,7 +31,7 @@ export default function ExpenseScreen() {
       listCategories(id),
       getGroceries(id),
     ]);
-    return { expense, money, categories, groceries, links: await billLinks(expense?.files ?? []) };
+    return { expense, money, categories, groceries, links: await billLinks('household', expense?.files ?? []) };
   }, [id, expenseId]);
   const { data, error, reload } = useLoader(load);
   const deleting = useAction();
@@ -173,7 +169,7 @@ export default function ExpenseScreen() {
         side={
           <>
             {who}
-            <Bills household={id} expense={expense.id} links={links} canEdit={canEdit} reload={reload} />
+            <BillsCard shelf="household" owner={id} expense={expense.id} links={links} canEdit={canEdit} reload={reload} />
             {wide ? null : buttons}
           </>
         }
@@ -181,74 +177,3 @@ export default function ExpenseScreen() {
     </Screen>
   );
 }
-
-type BillsProps = {
-  household: string;
-  expense: string;
-  links: { path: string; url: string }[];
-  canEdit: boolean;
-  reload: () => Promise<void>;
-};
-
-function Bills({ household, expense, links, canEdit, reload }: BillsProps) {
-  const theme = useTheme();
-  const { run, busy, error } = useAction();
-  const attach = (pick: () => Promise<PickedBill | null>) =>
-    run(async () => {
-      const picked = await pick();
-      if (!picked) return;
-      await uploadBill(household, expense, picked);
-      await reload();
-    });
-  const remove = async (path: string) => {
-    if (!(await confirm('Remove this bill?', 'The file will be deleted. It cannot be undone.', 'Remove'))) return;
-    await run(async () => {
-      await removeBill(path);
-      await reload();
-    });
-  };
-
-  if (!canEdit && links.length === 0) return null;
-  return (
-    <Card title="Attached bills">
-      {links.map(({ path, url }, i) => {
-        const isPdf = path.endsWith('.pdf');
-        return (
-          <View key={path} style={styles.file}>
-            <Pressable
-              role="link"
-              accessibilityLabel={`Open bill ${i + 1}`}
-              style={styles.preview}
-              onPress={() => WebBrowser.openBrowserAsync(url)}>
-              {isPdf ? <Icon name="attachment" color={theme.accent} /> : <Image source={{ uri: url, cacheKey: path }} style={styles.image} contentFit="cover" />}
-              <ThemedText themeColor="accent">{isPdf ? 'Open PDF' : 'Open photo'}</ThemedText>
-            </Pressable>
-            {canEdit ? (
-              <Button
-                small
-                kind="danger"
-                label="Remove"
-                accessibilityLabel={`Remove bill ${i + 1}`}
-                onPress={() => remove(path)}
-                disabled={busy}
-              />
-            ) : null}
-          </View>
-        );
-      })}
-      {canEdit && Platform.OS !== 'web' ? (
-        <Button kind="secondary" icon="camera" label="Take a photo" onPress={() => attach(photographBill)} disabled={busy} />
-      ) : null}
-      {canEdit ? (
-        <Button kind="secondary" icon="attachment" label="Attach a photo or PDF" onPress={() => attach(chooseBill)} busy={busy} />
-      ) : null}
-      <ErrorText>{error}</ErrorText>
-    </Card>
-  );
-}
-
-const styles = StyleSheet.create({
-  file: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two },
-  preview: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 48, flexShrink: 1 },
-  image: { width: 64, height: 64, borderRadius: 12 },
-});

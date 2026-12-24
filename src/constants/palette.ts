@@ -22,6 +22,9 @@ export const Colors = {
     /** Balance bars. Blue and orange stay apart for colour-blind people; words always say which is which. */
     ahead: '#1B6FA8',
     behind: '#C4600F',
+    /** Reports: what you spent alone, and your part of household bills. Always named beside them. */
+    own: '#6A4CE2',
+    shared: '#00A07F',
   },
   dark: {
     text: '#EFF4F6',
@@ -38,6 +41,8 @@ export const Colors = {
     dangerSoft: '#4A1F1B',
     ahead: '#338CED',
     behind: '#D9782F',
+    own: '#9887EF',
+    shared: '#00A888',
   },
 } as const;
 

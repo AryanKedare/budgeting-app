@@ -270,7 +270,7 @@ export function ExpenseForm({ household, money, categories, groceries, me, initi
       );
       // The expense is safe by now, so a photo that fails must not look like a failed save.
       const photoFailed =
-        scan && keepPhoto ? await uploadBill(household.id, id, scan.photo).then(() => false, () => true) : false;
+        scan && keepPhoto ? await uploadBill('household', household.id, id, scan.photo).then(() => false, () => true) : false;
       onSaved(id, photoFailed);
     });
 
@@ -616,11 +616,12 @@ type AmountFieldProps = {
   label: string;
   spoken?: string;
   hint?: string;
+  placeholder?: string;
   value: string;
   onChange: (typed: string) => void;
 };
 
-export function AmountField({ label, spoken, hint, value, onChange }: AmountFieldProps) {
+export function AmountField({ label, spoken, hint, placeholder = '0.00', value, onChange }: AmountFieldProps) {
   return (
     <View style={styles.amount}>
       <Field
@@ -631,7 +632,7 @@ export function AmountField({ label, spoken, hint, value, onChange }: AmountFiel
         onChangeText={onChange}
         error={value.trim() && parseAmount(value) === null ? amountHelp : undefined}
         keyboardType="decimal-pad"
-        placeholder="0.00"
+        placeholder={placeholder}
       />
     </View>
   );

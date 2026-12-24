@@ -22,12 +22,12 @@ export function useHeaderOptions(): Options {
   };
 }
 
-/** One tab of a household: its first page, and whatever opens on top of it. */
+/** One section, such as a tab of a household: its first page, and whatever opens on top of it. */
 export function SectionStack({ children }: PropsWithChildren) {
   return <Stack screenOptions={useHeaderOptions()}>{children}</Stack>;
 }
 
-/** For the first page of a tab, whose way back is the list of households. */
+/** For the first page of a tab, whose way back is the home page. */
 export function useFirstPageOptions(title: string): Options {
   const theme = useTheme();
   const sidebar = useSidebar();
@@ -38,7 +38,7 @@ export function useFirstPageOptions(title: string): Options {
       sidebar ? null : (
         <Pressable
           role="button"
-          accessibilityLabel="All households"
+          accessibilityLabel="Home"
           onPress={() => router.dismissTo('/')}
           style={styles.back}>
           <Icon name="households" color={theme.accent} />

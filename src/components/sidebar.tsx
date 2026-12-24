@@ -45,7 +45,8 @@ export function Sidebar() {
       <ThemedText type="subtitle" style={styles.heading}>
         Household
       </ThemedText>
-      <Item href="/" label="All households" icon="households" current={path === '/'} />
+      <Item href="/" label="Home" icon="households" current={path === '/'} />
+      <Item href="/money" label="Your money" icon="money" current={path === '/money' || path.startsWith('/money/')} />
       <ThemedText type="smallBold" themeColor="textSecondary" style={styles.group}>
         Your households
       </ThemedText>

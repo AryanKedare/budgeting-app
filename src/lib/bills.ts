@@ -8,7 +8,14 @@ import { toForm, type ScannedBill } from '@/lib/scan';
 import { supabase } from '@/lib/supabase';
 import type { ReadBillResult } from '../../supabase/functions/read-bill/read-bill.ts';
 
-const bucket = supabase.storage.from('bills');
+/** Household bills and private ones are kept apart, each with rules of their own. */
+const shelves = {
+  household: { bucket: 'bills', add: 'add_attachment', remove: 'remove_attachment' },
+  personal: { bucket: 'personal-bills', add: 'add_personal_attachment', remove: 'remove_personal_attachment' },
+} as const;
+export type Shelf = keyof typeof shelves;
+const bucketOf = (shelf: Shelf) => supabase.storage.from(shelves[shelf].bucket);
+
 const maxBytes = 10 * 1024 * 1024;
 /** Long enough to read small print, small enough to upload on a phone connection. */
 const longestSide = 2000;
@@ -53,15 +60,17 @@ export async function scanBill(household: string, photo: PickedBill): Promise<Sc
   return toForm(result.bill);
 }
 
-export async function uploadBill(household: string, expense: string, bill: PickedBill) {
+/** `owner` is the household's id, or your own for a private expense. */
+export async function uploadBill(shelf: Shelf, owner: string, expense: string, bill: PickedBill) {
+  const bucket = bucketOf(shelf);
   const uri = bill.isPdf ? bill.uri : (await shrink(bill.uri)).uri;
   const bytes = await (await fetch(uri)).arrayBuffer();
   if (bytes.byteLength > maxBytes) throw new Error('That file is over 10 MB. Try a smaller one.');
 
-  const path = `${household}/${expense}/${randomUUID()}.${bill.isPdf ? 'pdf' : 'jpg'}`;
+  const path = `${owner}/${expense}/${randomUUID()}.${bill.isPdf ? 'pdf' : 'jpg'}`;
   await unwrap(bucket.upload(path, bytes, { contentType: bill.isPdf ? 'application/pdf' : 'image/jpeg' }));
   try {
-    await unwrap(supabase.rpc('add_attachment', { target_expense: expense, file_path: path }));
+    await unwrap(supabase.rpc(shelves[shelf].add, { target_expense: expense, file_path: path }));
   } catch (e) {
     await bucket.remove([path]);
     throw e;
@@ -69,13 +78,18 @@ export async function uploadBill(household: string, expense: string, bill: Picke
 }
 
 /** Private links that stop working after an hour. */
-export async function billLinks(paths: string[]): Promise<{ path: string; url: string }[]> {
+export async function billLinks(shelf: Shelf, paths: string[]): Promise<{ path: string; url: string }[]> {
   if (paths.length === 0) return [];
-  const links = await unwrap<{ path: string | null; signedUrl: string }[]>(bucket.createSignedUrls(paths, 3600));
+  const links = await unwrap<{ path: string | null; signedUrl: string }[]>(bucketOf(shelf).createSignedUrls(paths, 3600));
   return links.flatMap((l) => (l.path && l.signedUrl ? [{ path: l.path, url: l.signedUrl }] : []));
 }
 
-export async function removeBill(path: string) {
-  await unwrap(supabase.rpc('remove_attachment', { file_path: path }));
-  await bucket.remove([path]);
+export async function removeBill(shelf: Shelf, path: string) {
+  await unwrap(supabase.rpc(shelves[shelf].remove, { file_path: path }));
+  await removeBillFiles(shelf, [path]);
+}
+
+/** For files whose expense is already gone: one left behind stays as private as it was. */
+export async function removeBillFiles(shelf: Shelf, paths: string[]) {
+  if (paths.length > 0) await bucketOf(shelf).remove(paths);
 }

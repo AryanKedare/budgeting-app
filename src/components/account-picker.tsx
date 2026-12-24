@@ -7,8 +7,8 @@ import { useAction } from '@/hooks/use-action';
 import { addAccount, type Money, type Person } from '@/lib/expenses';
 
 type Props = {
-  money: Money;
-  payer?: Person;
+  money: Pick<Money, 'accounts'>;
+  payer?: Pick<Person, 'userId' | 'name'>;
   /** The signed-in user, who can add accounts of their own here. */
   me?: string;
   account: string | null;

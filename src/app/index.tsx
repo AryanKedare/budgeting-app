@@ -14,6 +14,14 @@ export default function Households() {
 
   return (
     <Screen onRefresh={reloadHouseholds}>
+      <Card list>
+        <Row
+          href="/money"
+          leading={<IconTile name="money" />}
+          title="Your money"
+          subtitle="Your own expenses, budget and monthly report. Only you see this."
+        />
+      </Card>
       <ErrorText>{householdsError}</ErrorText>
       {!households && !householdsError ? <Loading /> : null}
       {households?.length === 0 ? (
@@ -22,7 +30,7 @@ export default function Households() {
         </Empty>
       ) : null}
       {households && households.length > 0 ? (
-        <Card list>
+        <Card title="Your households" list>
           {households.map((h) => (
             <Row
               key={h.id}

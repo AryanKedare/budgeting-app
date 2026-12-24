@@ -30,8 +30,8 @@ for (const mode of ['light', 'dark'] as const) {
     }
   });
 
-  test(`balance bars stand out in ${mode} mode`, () => {
-    for (const bar of ['ahead', 'behind'] as const) assert.ok(contrast(Colors[mode][bar], Colors[mode].card) >= 3, bar);
+  test(`chart bars stand out in ${mode} mode`, () => {
+    for (const bar of ['ahead', 'behind', 'own', 'shared', 'danger', 'onSoft'] as const) assert.ok(contrast(Colors[mode][bar], Colors[mode].card) >= 3, bar);
   });
 }
 

@@ -18,6 +18,14 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   currency for its bills, chosen by an admin and locked once it has expenses. No conversion, because
   exchange rates would make amounts inexact.
 - **Reports** count a person's share of a bill, not what they paid. Cash paid is shown separately.
+- **Private expenses** belong to one person. Nobody else can read them, household admins included, and their bills are
+  stored apart from the household's. They are one amount, with an optional category, account, note and bill.
+- **Your month** adds your own expenses to your part of household bills. Repayments between housemates are cash, not
+  spending. It stays the same after you move out, for bills you were part of.
+  - Your categories have one level. A household category with the same name counts as the same thing, so Groceries covers both.
+  - Each currency has its own report. Nothing is converted or added across currencies.
+- **Budgets** are per month, for everything together or one category, in your own currency. A change counts from the
+  current month on, so earlier months keep the budget they had.
 - **Accounts** are nicknames ("HDFC card"), never account numbers. By default the people you live with
   can pick your account when they record something you paid for; you can make an account private. Its
   name always shows on shared expenses it was used for.
@@ -61,6 +69,8 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Navigation:** a household has five sections: Expenses, Bills, Groceries, Settle up, Household. That is
   the most Android allows, so the grocery list is at the top of Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
   small screens and a sidebar on big ones.
+- **Your money** sits outside the households, on the home page and at the top of the sidebar.
+- **Charts** always show the exact amounts as text. The month chart covers 6 months on a phone and 12 on a big screen.
 - **Two columns** appear only where there is room for them beside the sidebar.
 - **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
@@ -84,7 +94,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 5. **Grocery list and notifications (built; needs the README's setup to reach phones):** anyone adds items; the household is notified straight away,
    after a delay, or at a set time such as 9 am the next day. Set per household; each person can
    mute or change their own. Android first. Recurring bills that are due use the same notifications.
-6. **Personal budgets and reports:** private expenses, budgets, and a monthly report of personal
+6. **Personal budgets and reports (built):** private expenses, budgets, and a monthly report of personal
    plus household spending. Charts use the space on big screens.
 7. **Release:** password reset, account deletion, testing on real phones, installable Android build,
    iPhone build, web hosting.

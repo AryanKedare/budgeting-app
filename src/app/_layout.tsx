@@ -46,7 +46,7 @@ function Navigator() {
             <Stack.Screen
               name="index"
               options={{
-                title: 'Your households',
+                title: 'Home',
                 headerLargeTitleEnabled: true,
                 headerRight: sidebar
                   ? undefined
@@ -60,7 +60,8 @@ function Navigator() {
             <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
             <Stack.Screen name="household/new" options={{ title: 'New household' }} />
             <Stack.Screen name="household/join" options={{ title: 'Join a household' }} />
-            {/* Its tabs have headers of their own. */}
+            {/* These have headers of their own. */}
+            <Stack.Screen name="money" options={{ headerShown: false }} />
             <Stack.Screen name="household/[id]" options={{ headerShown: false }} />
           </Stack.Protected>
           {/* The public website; phones go straight to sign-in. */}

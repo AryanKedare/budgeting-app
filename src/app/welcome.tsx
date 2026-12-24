@@ -13,6 +13,8 @@ const features = [
   ['camera', 'Scan the bill', 'Take a photo of a grocery or restaurant bill and check the items instead of typing them.'],
   ['bills', 'Bills that come round again', 'Add rent, Wi-Fi and electricity once. When one is due, record it in a tap or two.'],
   ['settle', 'Settle up simply', 'See the fewest payments that make everybody even.'],
+  ['groceries', 'Shop from one list', 'Anybody adds what is needed, and everybody hears about it. Compare prices between stores.'],
+  ['money', 'Keep your own budget', 'Add private expenses and see each month, your part of household bills included.'],
 ] as const;
 
 const example: Money = {

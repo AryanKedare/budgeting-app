@@ -14,9 +14,11 @@ const symbols = {
   check: symbol('checkmark', 'check'),
   chevron: symbol('chevron.forward', 'chevron_right'),
   attachment: symbol('paperclip', 'attach_file'),
+  earlier: symbol('chevron.backward', 'chevron_left'),
   expenses: symbol('list.bullet.rectangle', 'receipt_long'),
   households: symbol('square.grid.2x2', 'grid_view'),
   join: symbol('person.badge.plus', 'group_add'),
+  money: symbol('wallet.pass', 'account_balance_wallet'),
   notifications: symbol('bell', 'notifications'),
   photo: symbol('photo', 'image'),
   profile: symbol('person.crop.circle', 'account_circle'),
@@ -45,6 +47,9 @@ const symbols = {
   parking: symbol('parkingsign', 'local_parking'),
   furniture: symbol('sofa', 'chair'),
   cleaning: symbol('sparkles', 'cleaning_services'),
+  shopping: symbol('bag', 'shopping_bag'),
+  health: symbol('cross.case', 'medical_services'),
+  travel: symbol('airplane', 'flight'),
 };
 
 export type IconName = keyof typeof symbols;

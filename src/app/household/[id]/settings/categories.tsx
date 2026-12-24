@@ -1,24 +1,18 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useCallback } from 'react';
 
-import { confirm } from '@/components/confirm';
-import { isIcon } from '@/components/icon';
+import { AddCategoryRow, CategoryRow } from '@/components/category-rows';
 import { NoHousehold } from '@/components/no-household';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, ErrorText, Field, IconTile, Loading, Row, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
-import { useAction } from '@/hooks/use-action';
+import { Card, ErrorText, Loading, Screen } from '@/components/ui';
 import { useLoader } from '@/hooks/use-loader';
 import {
   addCategory,
-  findCategory,
   groupsOf,
   insideOf,
   listCategories,
   removeCategory,
   renameCategory,
-  type Category,
 } from '@/lib/categories';
 import { useSession } from '@/lib/session';
 
@@ -42,106 +36,29 @@ export default function Categories() {
         ? groupsOf(data).map((group) => (
             <Card key={group.id} list>
               {[group, ...insideOf(data, group.id)].map((c) => (
-                <CategoryRow key={c.id} all={data} category={c} isAdmin={isAdmin} reload={reload} />
+                <CategoryRow
+                  key={c.id}
+                  name={c.name}
+                  icon={c === group ? (c.icon ?? 'other') : null}
+                  canEdit={isAdmin}
+                  removing={
+                    c === group
+                      ? 'Everything inside it is removed too. Its expenses stay, without a category.'
+                      : `Its expenses stay, and move to ${group.name}.`
+                  }
+                  onRename={(name) => renameCategory(c.id, name).then(reload)}
+                  onRemove={() => removeCategory(c.id).then(reload)}
+                />
               ))}
-              <AddCategory household={id} group={group} reload={reload} />
+              <AddCategoryRow label={`Add to ${group.name}`} onAdd={(name) => addCategory(id, name, group.id).then(reload)} />
             </Card>
           ))
         : null}
       {data ? (
         <Card list>
-          <AddCategory household={id} group={null} reload={reload} />
+          <AddCategoryRow label="Add a new group" onAdd={(name) => addCategory(id, name, null).then(reload)} />
         </Card>
       ) : null}
     </Screen>
   );
 }
-
-type Reload = { reload: () => Promise<void> };
-
-function CategoryRow({ all, category, isAdmin, reload }: Reload & { all: Category[]; category: Category; isAdmin: boolean }) {
-  const [name, setName] = useState<string>();
-  const { run, busy, error } = useAction();
-  const isGroup = category.parent === null;
-  const { icon, group } = findCategory(all, category.id)!;
-
-  const save = () =>
-    run(async () => {
-      await renameCategory(category.id, name!.trim());
-      await reload();
-      setName(undefined);
-    });
-  const remove = async () => {
-    const ok = await confirm(
-      `Remove ${category.name}?`,
-      isGroup
-        ? 'Everything inside it is removed too. Its expenses stay, without a category.'
-        : `Its expenses stay, and move to ${group.name}.`,
-      'Remove',
-    );
-    if (!ok) return;
-    await run(async () => {
-      await removeCategory(category.id);
-      await reload();
-    });
-  };
-
-  if (name === undefined) {
-    return (
-      <Row
-        leading={isGroup ? <IconTile name={isIcon(icon) ? icon : 'other'} /> : undefined}
-        title={category.name}
-        value={isAdmin ? 'Edit' : undefined}
-        accessibilityLabel={isAdmin ? `Edit ${category.name}` : undefined}
-        onPress={isAdmin ? () => setName(category.name) : undefined}
-      />
-    );
-  }
-  return (
-    <View style={styles.edit}>
-      <Field label="Name" value={name} onChangeText={setName} maxLength={40} autoFocus />
-      <ErrorText>{error}</ErrorText>
-      <View style={styles.buttons}>
-        <Button small label="Save" onPress={save} busy={busy} disabled={!name.trim() || name.trim() === category.name} />
-        <Button small kind="danger" label="Remove" accessibilityLabel={`Remove ${category.name}`} onPress={remove} disabled={busy} />
-        <Button small kind="plain" label="Cancel" onPress={() => setName(undefined)} disabled={busy} />
-      </View>
-    </View>
-  );
-}
-
-function AddCategory({ household, group, reload }: Reload & { household: string; group: Category | null }) {
-  const [name, setName] = useState<string>();
-  const { run, busy, error } = useAction();
-  const label = group ? `Add to ${group.name}` : 'Add a new group';
-  const add = () =>
-    run(async () => {
-      await addCategory(household, name!.trim(), group?.id ?? null);
-      await reload();
-      setName(undefined);
-    });
-
-  if (name === undefined) {
-    return (
-      <View style={styles.add}>
-        <Button small kind="plain" icon="add" label={label} onPress={() => setName('')} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.edit}>
-      <Field label={label} value={name} onChangeText={setName} maxLength={40} autoFocus />
-      <ErrorText>{error}</ErrorText>
-      <View style={styles.buttons}>
-        <Button small label="Add" accessibilityLabel="Add category" onPress={add} busy={busy} disabled={!name.trim()} />
-        <Button small kind="plain" label="Cancel" onPress={() => setName(undefined)} disabled={busy} />
-      </View>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  edit: { padding: Spacing.three, gap: Spacing.three },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  add: { flexDirection: 'row' },
-});
