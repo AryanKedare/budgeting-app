@@ -18,7 +18,8 @@ const supabaseShim = `
   create table auth.users (
     id uuid primary key default gen_random_uuid(),
     email text unique,
-    raw_user_meta_data jsonb not null default '{}'
+    raw_user_meta_data jsonb not null default '{}',
+    email_confirmed_at timestamptz
   );
   create function auth.uid() returns uuid language sql stable as $$
     select nullif(current_setting('request.jwt.claims', true)::jsonb ->> 'sub', '')::uuid
@@ -78,10 +79,12 @@ export async function createTestDb() {
     db,
     as: (userId: string, sql: string, params?: unknown[]) => runAs('authenticated', userId, sql, params),
     asAnon: (sql: string, params?: unknown[]) => runAs('anon', null, sql, params),
-    async addUser(name: string) {
+    async addUser(name: string, data: Row = {}) {
+      const email = `${name.toLowerCase()}-${randomUUID()}@example.test`;
+      await db.query(`insert into private.invited_emails values ($1)`, [email]);
       const { rows } = await db.query<Row>(
         `insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
-        [`${name.toLowerCase()}-${randomUUID()}@example.test`, JSON.stringify({ display_name: name })],
+        [email, JSON.stringify({ display_name: name, ...data })],
       );
       return rows[0].id as string;
     },

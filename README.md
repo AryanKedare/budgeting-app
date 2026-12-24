@@ -26,6 +26,22 @@ Shared home management for Android, iPhone and the web. See [docs/plan.md](docs/
 5. Supabase's own email service is only meant for trying things out and sends very few emails, only to members of
    your Supabase team. Before others sign up, add an email provider under the authentication settings (**SMTP**).
 
+## Who can sign up
+
+Only people who were invited. The database refuses every other account, also when somebody goes around the app.
+
+- **To join a household or trip:** an admin sends a code from its **Invite people** card. Whoever signs up with it is a
+  member once they have confirmed their email address. Codes last 7 days.
+- **To start their own household, and for the very first account:** run this in Supabase's SQL editor, then let them sign
+  up with that address and no code. It works once.
+
+  ```sql
+  insert into private.invited_emails values ('name@example.com');
+  ```
+
+This does not touch accounts that already exist. See them under **Authentication > Users**, where you can delete any you
+do not know. **Add user** and **Send invitation** there only work for an address you added as above.
+
 ## Turn on bill scanning (optional)
 
 Scanning reads the items off a photo of a bill with [Groq](https://console.groq.com). Without this step
@@ -166,7 +182,8 @@ Choose a name as for Android, and add it to `app.json` as `ios.bundleIdentifier`
 
 ### 5. Try it on real phones
 
-- Sign up, open the link in the email, and sign in.
+- Sign up with an invite code, open the link in the email, sign in, and find yourself in that household. Without a code
+  it is refused.
 - Ask for a new password on the phone, choose it in the browser, and sign in with it.
 - Photograph a bill, scan it, and attach it.
 - Add to the grocery list on one phone and get the notification on another.

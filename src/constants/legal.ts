@@ -25,7 +25,8 @@ export const legalPages = {
       {
         title: 'What is kept',
         text: [
-          'Your account: your email address, a scrambled form of your password, your name, your currency, and which version of the terms you agreed to.',
+          'Your account: your email address, a scrambled form of your password, your name, your currency, the invite code you signed up with, and which version of the terms you agreed to.',
+          'If somebody asked us to invite you by email address: that address, until you sign up.',
           'What you add: households and trips, shared expenses, payments between you, grocery lists, stock and prices, recurring bills, your own expenses, income, savings and other parts of your budget, notes, and photos or PDFs of bills.',
           'Nicknames of the accounts you pay from, such as "Cash". Never enter account or card numbers; the app refuses names that look like one.',
           'If you turn on notifications: an address that belongs to the app on your phone.',
@@ -102,7 +103,7 @@ export const legalPages = {
     title: 'Terms of use',
     intro: `These are the terms between you and ${who} for using Household, on phones and on the web.`,
     sections: [
-      { title: 'Who can use it', text: [`You have to be ${minimumAge} or older. Give a real email address, keep your password to yourself, and use only your own account.`] },
+      { title: 'Who can use it', text: [`You need an invitation, and have to be ${minimumAge} or older. Give a real email address, keep your password to yourself, and use only your own account.`] },
       {
         title: 'What it does',
         text: [

@@ -19,7 +19,7 @@ export default function Welcome() {
             {'Split the bill,\nnot the household.'}
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.lead}>
-            See who paid, who had what, and who owes whom, to the cent.
+            See who paid, who had what, and who owes whom, to the cent. By invitation: you need a code from somebody who uses it.
           </ThemedText>
         </View>
         <Stage />

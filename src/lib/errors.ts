@@ -53,7 +53,8 @@ const messages: Record<string, string> = {
   'Edge Function returned a non-2xx status code': 'Scanning is not available right now. You can still type the items in.',
   'Failed to send a request to the Edge Function':
     'Could not reach the bill reader. Check your connection, or type the items in.',
-  // From Supabase's login.
+  // From Supabase's login. The first is all it says when the database refuses an account.
+  'Database error saving new user': 'No account was made. Household is by invitation, and that code is wrong or has expired. Ask for a new one.',
   'Invalid login credentials': 'That email or password is not right.',
   'Email not confirmed': 'Open the link in the email we sent you first, to confirm your address.',
   'email rate limit exceeded': 'Too many emails have been sent. Please try again in an hour.',

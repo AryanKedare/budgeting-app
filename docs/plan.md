@@ -131,7 +131,7 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 
 ## Phases
 
-1. **Households (built):** login, households, admin and member roles, invites, personal currency,
+1. **Households (built):** login, households, admin and member roles, invites (nobody can sign up without one), personal currency,
    website, big-screen layout.
 2. **Expenses and splitting (built):** items, item and bill discounts, tax, tip, several payers,
    paid-from account, bill photos and PDFs, scanning items from a photo, balances, settling up,

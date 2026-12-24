@@ -46,7 +46,7 @@ const facts = [
     tag: 'brings everybody in',
     tagTone: 'sun',
     figure: '1 code',
-    text: 'Create your household, send the code to the people you live with, and they join with it.',
+    text: 'Send it to the people you live with. They create their account with it, and are in your household.',
   },
   {
     art: 'milk',
@@ -98,6 +98,9 @@ export default function Welcome() {
             <Button label="Get started" onPress={start} />
             <Button kind="secondary" label="Try it first" onPress={() => goTo('try')} />
           </View>
+          <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+            By invitation: ask somebody who already uses Household for a code.
+          </ThemedText>
         </View>
 
         <View id="try" tabIndex={-1} {...part}>
@@ -141,7 +144,7 @@ export default function Welcome() {
             <ThemedText role="heading" aria-level={2} style={[styles.statement, wide && styles.statementWide, styles.left]}>
               So who paid for the milk?
             </ThemedText>
-            <ThemedText style={styles.lead}>Start a household and send the others a code.</ThemedText>
+            <ThemedText style={styles.lead}>Got a code from somebody you live with? Come in.</ThemedText>
             <View style={[styles.buttons, styles.left]}>
               <Button label="Get started" onPress={start} />
             </View>

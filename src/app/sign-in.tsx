@@ -42,6 +42,7 @@ export default function SignIn() {
   const ended = useSession().ended ?? params.ended;
   const [stay, setStay] = useState(false);
   const [mode, setMode] = useState<Mode>(params.new ? 'create' : 'sign-in');
+  const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -106,8 +107,14 @@ export default function SignIn() {
       const result = await supabase.auth.signUp({
         ...credentials,
         options: {
+          // The database refuses anybody without an invitation, and adds them to the household the code is for.
           // `terms`: which version was agreed to, along with being old enough.
-          data: { display_name: name.trim(), currency: getLocales()[0]?.currencyCode ?? undefined, terms: legalDate },
+          data: {
+            invite_code: code.trim() || undefined,
+            display_name: name.trim(),
+            currency: getLocales()[0]?.currencyCode ?? undefined,
+            terms: legalDate,
+          },
         },
       });
       if (result.error) throw result.error;
@@ -139,7 +146,19 @@ export default function SignIn() {
   const form = (
     <>
       {creating ? (
-        <Field label="Your name" value={name} onChangeText={setName} maxLength={60} autoComplete="name" />
+        <>
+          <Field
+            label="Invite code"
+            hint="Household is by invitation. Ask an admin of the household you are joining. If your email address was invited, leave this empty."
+            value={code}
+            onChangeText={typing(setCode)}
+            placeholder="A1B2-C3D4-E5F6"
+            autoCapitalize="characters"
+            autoComplete="off"
+            autoCorrect={false}
+          />
+          <Field label="Your name" value={name} onChangeText={setName} maxLength={60} autoComplete="name" />
+        </>
       ) : null}
       <Field
         label="Email"

@@ -10,6 +10,8 @@ personal data, or a new company. Last gone through on 24 December 2026. This is 
 | Email, password (hashed by Supabase) | signing in | the account is deleted |
 | Name, currency | shown to housemates; default for budgets | the account is deleted; the name stays on shared bills |
 | `terms` in the account's metadata | proof of which terms were agreed to, and of being old enough | the account is deleted |
+| Invite code used to sign up, in the account's metadata | joining that household once the address is confirmed | the account is deleted; the code itself stops working after 7 days |
+| Email address the owner invited | letting that person sign up | they sign up, or the owner removes it |
 | Expenses, payments, lists, stock, prices, notes | what the app is for | somebody deletes them, or the household goes |
 | Ticked-off list items | putting them back | 30 days |
 | Own expenses, categories, budgets | the monthly report | the account is deleted |

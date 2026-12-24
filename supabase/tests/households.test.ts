@@ -237,11 +237,7 @@ describe('personal currency', () => {
     (await t.db.query<{ currency: string }>(`select currency from public.profiles where id = $1`, [id])).rows[0].currency;
 
   test('comes from sign-up, ignoring nonsense values', async () => {
-    const add = async (currency: string) =>
-      (await t.db.query<{ id: string }>(
-        `insert into auth.users (raw_user_meta_data) values (jsonb_build_object('currency', $1::text)) returning id`,
-        [currency],
-      )).rows[0].id;
+    const add = (currency: string) => t.addUser('Dev', { currency });
     assert.equal(await currencyOf(await add('INR')), 'INR');
     assert.equal(await currencyOf(await add('rupees; drop')), 'EUR');
   });

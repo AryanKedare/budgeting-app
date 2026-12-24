@@ -187,7 +187,7 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
         await navigator.clipboard.writeText(code);
         setCopied(code);
       } else {
-        await Share.share({ message: `Join "${household.name}" in the Household app with this code: ${code}` });
+        await Share.share({ message: `Join "${household.name}" in the Household app with this code: ${code}. If you are new, create your account with it.` });
       }
     });
 
@@ -199,8 +199,8 @@ function InviteCard({ household, invite, reload }: Reload & { household: Househo
             {code}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Anyone with this code can join until {new Date(invite.expiresAt).toLocaleDateString()}. Creating a new code
-            cancels this one.
+            Anyone with this code can join until {new Date(invite.expiresAt).toLocaleDateString()}, and can create an account
+            with it. Creating a new code cancels this one.
           </ThemedText>
           <Actions>
             <Button
