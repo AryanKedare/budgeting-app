@@ -83,7 +83,7 @@ function Navigator() {
             <Stack.Screen name="legal/[page]" />
             {/* The public website; phones go straight to sign-in. */}
             <Stack.Protected guard={!signedIn && Platform.OS === 'web'} redirectTo={signedIn ? 'index' : 'sign-in'}>
-              <Stack.Screen name="welcome" options={{ title: 'Household' }} />
+              <Stack.Screen name="welcome" options={{ title: 'Household', headerShown: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!signedIn} redirectTo="index">
               <Stack.Screen name="sign-in" options={{ title: '', headerShown: Platform.OS === 'web' }} />

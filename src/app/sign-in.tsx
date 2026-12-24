@@ -36,10 +36,10 @@ const reasons: Record<Ended, string> = {
 
 export default function SignIn() {
   const theme = useTheme();
-  const params = useLocalSearchParams<{ ended?: string }>();
+  const params = useLocalSearchParams<{ ended?: string; new?: string }>();
   const ended = useSession().ended ?? params.ended;
   const [stay, setStay] = useState(false);
-  const [mode, setMode] = useState<Mode>('sign-in');
+  const [mode, setMode] = useState<Mode>(params.new ? 'create' : 'sign-in');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

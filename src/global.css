@@ -27,3 +27,27 @@
     transition: background-color 150ms ease-out, border-color 150ms ease-out, opacity 150ms ease-out;
   }
 }
+
+/* The example receipt on the welcome page: a torn edge below, and it comes out of the slot once. */
+[data-receipt='printed'] {
+  filter: drop-shadow(0 18px 28px rgb(11 74 98 / 0.18));
+}
+[data-receipt='paper'] {
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-receipt='printed'] {
+    animation: print 900ms steps(18) both;
+  }
+  [data-receipt='paper'] div {
+    transition: flex-grow 250ms ease-out;
+  }
+}
+@keyframes print {
+  from {
+    clip-path: inset(0 -60px 100% -60px);
+  }
+  to {
+    clip-path: inset(0 -60px -80px -60px);
+  }
+}

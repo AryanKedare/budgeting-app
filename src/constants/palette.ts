@@ -135,8 +135,8 @@ const android: Palette = {
 
 export const Palettes = { ios, android, web };
 
-/** Behind every page of the website: soft light from the corners, over the page's own colour. */
-export const Glow = { sky: '#CDEAF4', peach: '#FFE4D1', mint: '#DDF3E9' } as const;
+/** Behind every page of the website: sky, peach and mint light from the corners. The welcome page's panels use all five. */
+export const Glow = { sky: '#CDEAF4', peach: '#FFE4D1', mint: '#DDF3E9', sun: '#FFF0BF', lilac: '#E6E1FB' } as const;
 
 /** The bold panel on Home runs from `hero` to this. */
 export const heroEnd = '#0C7480';
