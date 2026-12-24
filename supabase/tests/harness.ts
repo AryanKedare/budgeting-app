@@ -33,6 +33,22 @@ const supabaseShim = `
   );
   alter table storage.objects enable row level security;
   grant all on storage.objects to anon, authenticated;
+  -- Scheduled jobs and web requests: noted down here instead of happening.
+  create schema cron;
+  create table cron.job (jobname text primary key, schedule text, command text);
+  create table cron.job_run_details (end_time timestamptz);
+  create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as $$
+    insert into cron.job values (job_name, schedule, command) returning 1::bigint
+  $$;
+  create schema net;
+  create table net.sent (id bigint generated always as identity primary key, url text, body jsonb, headers jsonb);
+  create table net._http_response (id bigint, status_code integer, content text, timed_out boolean, error_msg text);
+  create function net.http_post(
+    url text, body jsonb default '{}', params jsonb default '{}',
+    headers jsonb default '{"Content-Type": "application/json"}', timeout_milliseconds int default 2000
+  ) returns bigint language sql as $$
+    insert into net.sent (url, body, headers) values (url, body, headers) returning id
+  $$;
   grant usage on schema public to anon, authenticated;
   alter default privileges in schema public grant all on tables to anon, authenticated;
   alter default privileges in schema public grant all on functions to anon, authenticated;
@@ -44,7 +60,8 @@ export async function createTestDb() {
   const db = new PGlite();
   await db.exec(supabaseShim);
   for (const file of readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(readFileSync(join(migrationsDir, file), 'utf8'));
+    // PGlite has no pg_cron or pg_net; the shim above stands in for them.
+    await db.exec(readFileSync(join(migrationsDir, file), 'utf8').replace(/^create extension .*$/gm, ''));
   }
 
   async function runAs(role: 'anon' | 'authenticated', userId: string | null, sql: string, params: unknown[] = []) {
