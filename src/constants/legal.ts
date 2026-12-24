@@ -56,6 +56,7 @@ export const legalPages = {
           'Vercel delivers this website, and sees your internet address when you visit.',
           'Groq reads a bill when you choose to scan it. It gets that photo and nothing else about you. It may log requests for up to 30 days to look into faults or abuse.',
           'Expo, and then Google or Apple, pass on notifications if you turn them on. They handle the names of the items and bills in them.',
+          'Expo also delivers new versions of the phone app. When the app looks for one, Expo gets your internet address, a random number for that copy of the app, its version, and the error if it could not start.',
           'Some of these companies work in other countries, including the United States.',
         ],
       },

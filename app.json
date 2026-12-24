@@ -2,7 +2,13 @@
   "expo": {
     "name": "Household",
     "slug": "household-app",
-    "version": "1.0.0",
+    "version": "1.1.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a98d4d17-a080-4b8b-b2b1-58dbc07e3e58"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "householdapp",

@@ -8,6 +8,7 @@ import { LegalLinks } from '@/components/legal-links';
 import { PushCard } from '@/components/push-card';
 import { ThemedText } from '@/components/themed-text';
 import { Actions, Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Loading, Screen } from '@/components/ui';
+import { UpdateCard } from '@/components/update-card';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
@@ -59,6 +60,7 @@ export default function ProfileScreen() {
                 <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
               </View>
             </Card>
+            <UpdateCard />
           </>
         }
       />

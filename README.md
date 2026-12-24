@@ -131,6 +131,19 @@ Then set Supabase's **Site URL** to the address Vercel gives you.
 Follow [Turn on notifications](#turn-on-notifications-optional) up to the build. Without notifications, steps 1, 2, 5
 and 6 are enough. The link it gives installs the app on any Android phone.
 
+**Later changes** reach installed apps without a new APK. Commit them, then publish:
+
+```bash
+npx eas-cli@latest update --channel preview --environment preview --platform android --message "What changed"
+```
+
+The app downloads it the next time it opens, and offers to restart. To take a bad update back, run
+`npx eas-cli@latest update:rollback`.
+
+An update can change pages, texts and pictures, but not what is built into the app: Expo packages, permissions, the icon
+and the rest of `app.json`. For those, raise `version` in `app.json`, build a new APK, and have people install it.
+`npm test` fails if the version was forgotten. An update only goes to apps with the same version.
+
 ### 4. iPhone
 
 Choose a name as for Android, and add it to `app.json` as `ios.bundleIdentifier`. It cannot change later either.

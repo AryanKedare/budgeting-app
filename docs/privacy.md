@@ -31,6 +31,7 @@ Not collected: date of birth, phone number, location, contacts, advertising iden
 | Vercel | web requests, with internet addresses | on the website |
 | Groq | the photo of a bill | somebody scans it; the screen says so above the buttons |
 | Expo, then Google or Apple | push address, text of the notification | notifications are on |
+| Expo | internet address, a random id for that copy of the app, its version, and the error if it could not start | the phone app looks for a new version |
 
 ## Packages in the app
 
@@ -41,6 +42,7 @@ addresses than its own and Supabase's.
 | --- | --- | --- |
 | `@supabase/supabase-js` | sign-in, database, files | to Supabase |
 | `expo-notifications` | notifications | to Expo, once turned on |
+| `expo-updates` | new versions of the phone app | to Expo, when the app opens and when somebody comes back to it after an hour |
 | `expo-image-picker`, `expo-document-picker`, `expo-image-manipulator` | bills; the photo is made smaller on the phone | no |
 | `expo-sqlite` | keeps the sign-in on the phone | no |
 | `expo-localization`, `expo-crypto`, `expo-constants` | time zone and currency; random ids; project id | no |

@@ -9,6 +9,7 @@ import { BudgetMeter, MonthColumns } from '@/components/spending-charts';
 import { Sheets } from '@/components/stage';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, IconTile, Line, Loading, Row, Screen } from '@/components/ui';
+import { UpdateCard } from '@/components/update-card';
 import { heroEnd, Palettes } from '@/constants/palette';
 import { look, Radius, Spacing } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
@@ -146,6 +147,7 @@ export default function Home() {
 
   return (
     <Screen onRefresh={refresh} narrow={!wide}>
+      <UpdateCard prompt />
       <ErrorText>{error ?? householdsError}</ErrorText>
       {(!households || !data) && !error && !householdsError ? <Loading /> : null}
       {households?.length === 0 ? (
