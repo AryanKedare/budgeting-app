@@ -17,7 +17,7 @@ import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
 export default function ExpenseScreen() {
-  const { id, expense: expenseId } = useLocalSearchParams<{ id: string; expense: string }>();
+  const { id, expense: expenseId, photo } = useLocalSearchParams<{ id: string; expense: string; photo?: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWindowDimensions().width >= WideLayoutWidth;
@@ -123,6 +123,9 @@ export default function ExpenseScreen() {
     <Screen onRefresh={reload} narrow={!wide}>
       <Stack.Screen options={{ title: expense.title }} />
       <ErrorText>{error}</ErrorText>
+      {photo === 'failed' && expense.files.length === 0 ? (
+        <ErrorText>The expense is saved, but its photo could not be attached. You can add it under Bills.</ErrorText>
+      ) : null}
       <View style={wide ? styles.columns : styles.stack}>
         <View style={wide ? styles.column : styles.stack}>
           {bill}

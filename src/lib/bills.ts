@@ -4,7 +4,9 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
 import { unwrap } from '@/lib/households';
+import { toForm, type ScannedBill } from '@/lib/scan';
 import { supabase } from '@/lib/supabase';
+import type { ReadBillResult } from '../../supabase/functions/read-bill/read-bill.ts';
 
 const bucket = supabase.storage.from('bills');
 const maxBytes = 10 * 1024 * 1024;
@@ -20,6 +22,11 @@ export async function photographBill(): Promise<PickedBill | null> {
   return result.canceled ? null : { uri: result.assets[0].uri, isPdf: false };
 }
 
+export async function pickPhoto(): Promise<PickedBill | null> {
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'] });
+  return result.canceled ? null : { uri: result.assets[0].uri, isPdf: false };
+}
+
 export async function chooseBill(): Promise<PickedBill | null> {
   const result = await DocumentPicker.getDocumentAsync({ type: ['image/*', 'application/pdf'], base64: false });
   if (result.canceled) return null;
@@ -27,17 +34,27 @@ export async function chooseBill(): Promise<PickedBill | null> {
   return { uri: file.uri, isPdf: file.mimeType === 'application/pdf' || /\.pdf$/i.test(file.name) };
 }
 
-async function shrink(uri: string) {
+async function shrink(uri: string, base64 = false) {
   const image = await ImageManipulator.manipulate(uri).renderAsync();
   const scale = longestSide / Math.max(image.width, image.height);
   // Both sides are given because the web version cannot work out a missing one.
   const size = { width: Math.round(image.width * scale), height: Math.round(image.height * scale) };
   const final = scale < 1 ? await ImageManipulator.manipulate(uri).resize(size).renderAsync() : image;
-  return (await final.saveAsync({ format: SaveFormat.JPEG, compress: 0.7 })).uri;
+  return final.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64 });
+}
+
+/** Reads the items off a photo. The Groq key stays on the server, in the `read-bill` function. */
+export async function scanBill(household: string, photo: PickedBill): Promise<ScannedBill> {
+  const { base64 } = await shrink(photo.uri, true);
+  const result = await unwrap<ReadBillResult>(
+    supabase.functions.invoke('read-bill', { body: { household, image: base64 } }),
+  );
+  if ('error' in result) throw new Error(result.error);
+  return toForm(result.bill);
 }
 
 export async function uploadBill(household: string, expense: string, bill: PickedBill) {
-  const uri = bill.isPdf ? bill.uri : await shrink(bill.uri);
+  const uri = bill.isPdf ? bill.uri : (await shrink(bill.uri)).uri;
   const bytes = await (await fetch(uri)).arrayBuffer();
   if (bytes.byteLength > maxBytes) throw new Error('That file is over 10 MB. Try a smaller one.');
 

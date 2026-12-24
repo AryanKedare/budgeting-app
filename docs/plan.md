@@ -26,6 +26,10 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
   account, and someone who comes back is the same person.
 - **Who can change an expense:** whoever added it, and admins. If two people edit at once, the second
   save is refused rather than overwriting the first.
+- **Scanning a bill** fills in the form from a photo; nothing is saved until the person has checked it.
+  Groq reads the photo, called from a Supabase function so its key never reaches the app. Amounts are
+  copied as text. One that is unclear is left empty, never guessed, and the items are checked against the
+  total printed on the bill.
 - **Settling up** only records payments people made themselves. The app never moves money.
 
 ## Phases
@@ -33,7 +37,8 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 1. **Households (built):** login, households, admin and member roles, invites, personal currency,
    website, big-screen layout.
 2. **Expenses and splitting (built):** items, item and bill discounts, tax, tip, several payers,
-   paid-from account, bill photos and PDFs, balances, settling up, household currency lock.
+   paid-from account, bill photos and PDFs, scanning items from a photo, balances, settling up,
+   household currency lock.
 3. **Restaurant and household bills:** item-level restaurant bills, utilities, categories and
    subcategories, recurring bills.
 4. **Groceries**

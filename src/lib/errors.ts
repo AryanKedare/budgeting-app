@@ -18,6 +18,17 @@ const messages: Record<string, string> = {
   shares_do_not_match: 'The split does not add up to the total. Please try again.',
   unknown_person: 'Somebody on this bill is no longer in the household.',
   wrong_account: 'That account does not belong to the person who paid.',
+  scan_not_set_up: 'Scanning is not set up yet. You can still type the items in.',
+  scan_limit: 'You have scanned 40 bills in the last day. Type this one in, or try again tomorrow.',
+  scan_busy: 'The bill reader is busy. Wait a minute and try again.',
+  scan_failed: 'The bill could not be read. Try again, or type the items in.',
+  scan_too_big: 'That photo is too large to read. Try a smaller one.',
+  scan_too_long: 'That bill is too long to read in one go. Photograph it in parts, or type the items in.',
+  scan_no_items: 'No items were found. Try a sharper photo with the whole bill in view.',
+  // From the Supabase library, when the function is missing or unreachable.
+  'Edge Function returned a non-2xx status code': 'Scanning is not available right now. You can still type the items in.',
+  'Failed to send a request to the Edge Function':
+    'Could not reach the bill reader. Check your connection, or type the items in.',
   not_your_payment: 'You can only record payments you made or received, unless you are an admin.',
 };
 

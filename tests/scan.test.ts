@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+
+import { compare, splitBill } from '../src/lib/money.ts';
+import { toForm } from '../src/lib/scan.ts';
+import { readBill, type RawBill } from '../supabase/functions/read-bill/read-bill.ts';
+
+const raw = (change: Partial<RawBill> = {}): RawBill => ({
+  is_bill: true,
+  shop: 'Corner Shop',
+  date: '2026-01-31',
+  currency: 'EUR',
+  items: [{ name: 'Rice 5 kg', price: '12.50', discount: '' }],
+  bill_discount: '',
+  tax: '',
+  tip: '',
+  total: '12.50',
+  ...change,
+});
+const item = (price: string, discount = '', name = 'Item') => ({ name, price, discount });
+const pricesOf = (...prices: string[]) => toForm(raw({ items: prices.map((p) => item(p)) })).items.map((i) => i.price);
+
+describe('turning a scan into a form', () => {
+  test('keeps every digit and adds up to the printed total', () => {
+    const form = toForm(
+      raw({ items: [item('2.250'), item('1.999', '0.10'), item('10.00')], bill_discount: '1.00', tax: '0.3', total: '13.449' }),
+    );
+    assert.deepEqual(form.items.map((i) => [i.price, i.discount]), [['2.250', ''], ['1.999', '0.10'], ['10.00', '']]);
+    const split = splitBill(
+      {
+        items: form.items.map((i) => ({ price: i.price, discount: i.discount || '0', people: ['a', 'b'] })),
+        billDiscount: form.billDiscount,
+        tax: form.tax,
+        tip: form.tip || '0',
+      },
+      'EUR',
+    );
+    assert.equal(compare(split.total, form.total!), 0);
+  });
+
+  test('currency signs and tax letters go, amounts stay', () => {
+    assert.deepEqual(
+      pricesOf('€ 3,50', 'Rs. 1234.00', '3.00 A', '4.20 €', '1 234.50', '.50', '₹99'),
+      ['3,50', '1234.00', '3.00', '4.20', '1234.50', '.50', '99'],
+    );
+    assert.equal(toForm(raw({ total: '€1.237,50' })).total, '1237.50');
+  });
+
+  test('unclear amounts are left for the person to fix, never guessed', () => {
+    assert.deepEqual(pricesOf('', '1,234', '2 x 1.50', '2 1.50', '12.S0', '??'), ['', '1,234', '', '', '', '']);
+    assert.equal(toForm(raw({ total: '?' })).total, undefined);
+  });
+
+  test('discounts are positive however they were printed', () => {
+    const form = toForm(raw({ items: [item('5.00', '-0.50'), item('4.00', '0.00')], bill_discount: '2.00-' }));
+    assert.deepEqual(form.items.map((i) => i.discount), ['0.50', '']);
+    assert.equal(form.billDiscount, '2.00');
+  });
+
+  test('returned deposits come off the whole bill', () => {
+    const form = toForm(raw({ items: [item('5.00'), item('-0.25'), item('0.75-'), item('-€1.00')], bill_discount: '1.00' }));
+    assert.equal(form.items.length, 1);
+    assert.equal(form.billDiscount, '3.00');
+  });
+
+  test('impossible or future dates and odd currencies are ignored', () => {
+    for (const date of ['', '2026-02-30', '31/01/2026', '2999-01-01']) assert.equal(toForm(raw({ date })).date, undefined, date);
+    assert.equal(toForm(raw()).date, '2026-01-31');
+    assert.equal(toForm(raw({ currency: '€' })).currency, undefined);
+  });
+});
+
+describe('asking Groq to read a bill', () => {
+  const body = { household: 'home', image: '/9j/abc' };
+  const run = async (reply: () => Response | Promise<Response>, setup = {}, request: unknown = body) => {
+    const sent: { url: string; init: RequestInit }[] = [];
+    const result = await readBill(request, {
+      apiKey: 'test-key',
+      allow: async () => undefined,
+      fetch: (async (url: string, init: RequestInit) => {
+        sent.push({ url, init });
+        return reply();
+      }) as unknown as typeof fetch,
+      ...setup,
+    });
+    return { result, sent };
+  };
+  const answer = (bill: RawBill, finish_reason = 'stop') => () =>
+    Response.json({ choices: [{ finish_reason, message: { content: JSON.stringify(bill) } }] });
+
+  test('sends the photo and returns the bill', async () => {
+    const { result, sent } = await run(answer(raw()));
+    assert.deepEqual(result, { bill: raw() });
+    const request = JSON.parse(sent[0].init.body as string);
+    assert.equal(request.messages[0].content[1].image_url.url, 'data:image/jpeg;base64,/9j/abc');
+    assert.equal(request.response_format.json_schema.strict, true);
+  });
+
+  test('does not tell Groq which household is asking', async () => {
+    const household = '1ba8fabb-a65c-41b6-a87c-0c12e10aaca6';
+    const { sent } = await run(answer(raw()), {}, { ...body, household });
+    assert.ok(!JSON.stringify(sent).includes(household));
+  });
+
+  test('nothing is sent without a key, permission or a real photo', async () => {
+    const cases: [object, unknown, string][] = [
+      [{ apiKey: undefined }, body, 'scan_not_set_up'],
+      [{ allow: async () => 'not_allowed' }, body, 'not_allowed'],
+      [{ allow: async () => 'scan_limit' }, body, 'scan_limit'],
+      [{}, null, 'scan_failed'],
+      [{}, { household: 'home', image: 'iVBORw0KGgo' }, 'scan_failed'],
+      [{}, { household: 'home', image: '/9j/'.padEnd(8_000_001, 'a') }, 'scan_too_big'],
+    ];
+    for (const [setup, request, error] of cases) {
+      const { result, sent } = await run(answer(raw()), setup, request);
+      assert.deepEqual(result, { error });
+      assert.equal(sent.length, 0, error);
+    }
+  });
+
+  test('problems become clear codes', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const cases: [() => Response | Promise<Response>, string][] = [
+      [() => new Response('', { status: 429 }), 'scan_busy'],
+      [() => new Response('', { status: 500 }), 'scan_failed'],
+      [() => Promise.reject(new Error('offline')), 'scan_failed'],
+      [() => Response.json({ choices: [{ finish_reason: 'stop', message: { content: 'not json' } }] }), 'scan_failed'],
+      [answer(raw(), 'length'), 'scan_too_long'],
+      [answer(raw({ is_bill: false })), 'scan_no_items'],
+      [answer(raw({ items: [] })), 'scan_no_items'],
+    ];
+    for (const [reply, error] of cases) assert.deepEqual((await run(reply)).result, { error });
+  });
+});

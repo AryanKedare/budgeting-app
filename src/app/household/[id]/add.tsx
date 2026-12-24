@@ -25,7 +25,9 @@ export default function AddExpense() {
           money={money}
           me={session?.user.id}
           reload={reload}
-          onSaved={(expense) => router.replace(`/household/${id}/expense/${expense}`)}
+          onSaved={(expense, photoFailed) =>
+            router.replace(`/household/${id}/expense/${expense}${photoFailed ? '?photo=failed' : ''}`)
+          }
         />
       ) : error ? null : (
         <Loading />

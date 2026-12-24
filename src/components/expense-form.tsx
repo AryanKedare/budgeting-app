@@ -3,16 +3,19 @@ import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AccountPicker } from '@/components/account-picker';
+import { BillScanner } from '@/components/bill-scanner';
 import { DateField } from '@/components/date-field';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, ErrorText, Field, Line } from '@/components/ui';
 import { Spacing, WideLayoutWidth } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
+import { uploadBill, type PickedBill } from '@/lib/bills';
 import { isDate, localDate } from '@/lib/dates';
 import { errorMessage } from '@/lib/errors';
 import { saveExpense, type ExpenseDetail, type Money } from '@/lib/expenses';
 import type { Household } from '@/lib/households';
 import { add, amountHelp, compare, formatMoney, parseAmount, splitBill, subtract, type Split } from '@/lib/money';
+import type { ScannedBill } from '@/lib/scan';
 
 type ItemDraft = { key: string; name: string; price: string; discount: string; people: string[] };
 type PayerDraft = { person: string; amount: string; account: string | null; accountName: string | null };
@@ -23,7 +26,8 @@ type Props = {
   me?: string;
   initial?: ExpenseDetail;
   reload: () => Promise<void>;
-  onSaved: (id: string) => void;
+  /** `photoFailed`: the expense is saved, but its scanned photo could not be attached. */
+  onSaved: (id: string, photoFailed: boolean) => void;
 };
 
 const isZero = (amount: string) => compare(amount, '0') === 0;
@@ -73,6 +77,19 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
       accountName: p.account_name,
     })) ?? [{ person: mine, amount: '', account: null, accountName: null }],
   );
+
+  const [scan, setScan] = useState<{ bill: ScannedBill; photo: PickedBill }>();
+  const [keepPhoto, setKeepPhoto] = useState(true);
+  const fillFromScan = (bill: ScannedBill, photo: PickedBill) => {
+    setScan({ bill, photo });
+    if (!title.trim()) setTitle(bill.shop);
+    if (bill.date) setDate(bill.date);
+    setItems(bill.items.length > 0 ? bill.items.map((i) => ({ ...newItem(), ...i })) : [newItem()]);
+    setItemized(true);
+    setBillDiscount(bill.billDiscount);
+    setTax(bill.tax);
+    setTip(bill.tip);
+  };
 
   const changeItem = (key: string, change: Partial<ItemDraft>) =>
     setItems(items.map((i) => (i.key === key ? { ...i, ...change } : i)));
@@ -149,7 +166,10 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
         },
         initial?.version ?? null,
       );
-      onSaved(id);
+      // The expense is safe by now, so a photo that fails must not look like a failed save.
+      const photoFailed =
+        scan && keepPhoto ? await uploadBill(household.id, id, scan.photo).then(() => false, () => true) : false;
+      onSaved(id, photoFailed);
     });
 
   const peopleChips = (item: ItemDraft, label: string) => (
@@ -169,6 +189,18 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
         );
       })}
     </ChipRow>
+  );
+
+  const scanner = initial ? null : (
+    <BillScanner
+      household={household.id}
+      currency={household.currency}
+      hasItems={items.some((i) => i.price.trim() || i.name.trim())}
+      scanned={scan?.bill}
+      attach={keepPhoto}
+      onAttach={setKeepPhoto}
+      onScan={fillFromScan}
+    />
   );
 
   const details = (
@@ -320,6 +352,10 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
     </Card>
   );
 
+  const printed = scan?.bill.total;
+  const noPrice = itemized ? items.flatMap((i, n) => (i.price.trim() ? [] : [i.name.trim() || `item ${n + 1}`])) : [];
+  const waiting = noPrice.length > 0 ? `Add a price for ${noPrice.join(', ')}.` : 'Enter the amounts to see who owes what.';
+
   const summary = (
     <Card title="The split">
       {split ? (
@@ -337,8 +373,19 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
           ) : null}
         </>
       ) : (
-        <ThemedText themeColor="textSecondary">{splitError ?? 'Enter the amounts to see who owes what.'}</ThemedText>
+        <ThemedText themeColor="textSecondary">{splitError ?? waiting}</ThemedText>
       )}
+      {scan && split ? (
+        printed === undefined ? (
+          <ErrorText>The total could not be read off the bill, so compare it with the total here.</ErrorText>
+        ) : compare(split.total, printed) === 0 ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            This matches the total printed on the bill.
+          </ThemedText>
+        ) : (
+          <ErrorText>{`The bill says ${show(printed)}. Check the items, discounts and tax against it.`}</ErrorText>
+        )
+      ) : null}
       <Field label="Note (optional)" value={note} onChangeText={setNote} maxLength={1000} multiline style={styles.note} />
       <ErrorText>{error}</ErrorText>
       <Button label={initial ? 'Save changes' : 'Save expense'} onPress={save} busy={busy} disabled={!ready} />
@@ -348,6 +395,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
   return wide ? (
     <View style={styles.columns}>
       <View style={styles.column}>
+        {scanner}
         {details}
         {itemCards}
         {extras}
@@ -359,6 +407,7 @@ export function ExpenseForm({ household, money, me, initial, reload, onSaved }: 
     </View>
   ) : (
     <View style={styles.stack}>
+      {scanner}
       {details}
       {itemCards}
       {extras}
