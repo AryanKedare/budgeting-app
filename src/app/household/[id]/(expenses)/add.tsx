@@ -12,12 +12,14 @@ import { listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { getMoney } from '@/lib/expenses';
 import { getGroceries } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { listBills, type RecurringBill } from '@/lib/recurring';
 import { useSession } from '@/lib/session';
 import { isOver } from '@/lib/trips';
 
 export default function AddExpense() {
-  const { id, bill: billId } = useLocalSearchParams<{ id: string; bill?: string }>();
+  const id = useHouseholdId();
+  const { bill: billId } = useLocalSearchParams<{ bill?: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

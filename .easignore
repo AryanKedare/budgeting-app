@@ -21,6 +21,9 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *firebase-adminsdk*.json
+# Written by `eas credentials`: the keystore and its passwords.
+/credentials.json
+/credentials/
 
 # Metro
 .metro-health-check*

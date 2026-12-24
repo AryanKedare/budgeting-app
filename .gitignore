@@ -18,6 +18,9 @@ expo-env.d.ts
 *.key
 *.mobileprovision
 *firebase-adminsdk*.json
+# Written by `eas credentials`: the keystore and its passwords.
+/credentials.json
+/credentials/
 # Not a secret, but this repository is public. .easignore lets Expo Build have it.
 google-services.json
 

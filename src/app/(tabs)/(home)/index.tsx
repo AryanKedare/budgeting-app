@@ -113,7 +113,6 @@ export default function Home() {
       <Spaces title="Your households" spaces={homes} books={data?.books} />
       <Spaces title="Trips" spaces={trips} books={data?.books} />
       <Spaces title="Past trips" spaces={past} books={data?.books} />
-      {sidebar ? null : start}
     </>
   );
 
@@ -171,6 +170,7 @@ export default function Home() {
             <>
               {spent}
               {spaces}
+              {sidebar ? null : start}
             </>
           }
         />
@@ -182,6 +182,7 @@ export default function Home() {
           {dueSoon}
           {spent}
           {latest}
+          {start}
         </>
       ) : null}
     </Screen>

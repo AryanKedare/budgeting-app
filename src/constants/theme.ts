@@ -26,7 +26,7 @@ export const Spacing = {
 /** Corners. Apple nests round shapes in rounder ones; Material has a fixed scale; browsers get small, even ones. */
 export const Radius = {
   ios: { field: 12, card: 26, hero: 26, inner: 0, tile: 10, chip: 999, floating: 999, picture: 10, button: 999, full: 999 },
-  android: { field: 4, card: 20, hero: 28, inner: 4, tile: 999, chip: 8, floating: 16, picture: 12, button: 999, full: 999 },
+  android: { field: 16, card: 20, hero: 28, inner: 4, tile: 999, chip: 8, floating: 16, picture: 12, button: 999, full: 999 },
   web: { field: 10, card: 16, hero: 24, inner: 0, tile: 10, chip: 10, floating: 16, picture: 10, button: 10, full: 999 },
 }[look];
 

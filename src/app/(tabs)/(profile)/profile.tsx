@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { CurrencyField } from '@/components/currency-field';
 import { confirm } from '@/components/confirm';
 import { LegalLinks } from '@/components/legal-links';
+import { PushCard } from '@/components/push-card';
 import { ThemedText } from '@/components/themed-text';
 import { Actions, Button, Card, Chip, ChipRow, Columns, ErrorText, Field, Loading, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
@@ -44,18 +45,21 @@ export default function ProfileScreen() {
           )
         }
         side={
-          <Card title="Signing in">
-            <Field label="Signed in as" value={session?.user.email ?? ''} editable={false} />
-            <ErrorText>{signOutError}</ErrorText>
-            <Actions>
-              <Button kind="secondary" label="Sign out" busy={busy} onPress={() => run(() => signOut())} />
-              <Button kind="secondary" label="Change password" onPress={() => router.push('/change-password')} />
-            </Actions>
-            <View>
-              <Button kind="plain" label="Sign out on every device" onPress={everywhere} disabled={busy} />
-              <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
-            </View>
-          </Card>
+          <>
+            {Platform.OS === 'web' ? null : <PushCard />}
+            <Card title="Signing in">
+              <Field label="Signed in as" value={session?.user.email ?? ''} editable={false} />
+              <ErrorText>{signOutError}</ErrorText>
+              <Actions>
+                <Button kind="secondary" label="Sign out" busy={busy} onPress={() => run(() => signOut())} />
+                <Button kind="secondary" label="Change password" onPress={() => router.push('/change-password')} />
+              </Actions>
+              <View>
+                <Button kind="plain" label="Sign out on every device" onPress={everywhere} disabled={busy} />
+                <Button kind="plain" label="Delete account" onPress={() => router.push('/delete-account')} />
+              </View>
+            </Card>
+          </>
         }
       />
       <LegalLinks />

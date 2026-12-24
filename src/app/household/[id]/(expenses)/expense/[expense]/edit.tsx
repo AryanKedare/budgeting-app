@@ -9,10 +9,12 @@ import { useWide } from '@/hooks/use-wide';
 import { listCategories } from '@/lib/categories';
 import { getExpense, getMoney, type ExpenseDetail } from '@/lib/expenses';
 import { getGroceries } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { useSession } from '@/lib/session';
 
 export default function EditExpense() {
-  const { id, expense: expenseId } = useLocalSearchParams<{ id: string; expense: string }>();
+  const id = useHouseholdId();
+  const { expense: expenseId } = useLocalSearchParams<{ expense: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Platform, Share, StyleSheet, View } from 'react-native';
 
@@ -29,11 +29,12 @@ import {
 } from '@/lib/households';
 import { isDate } from '@/lib/dates';
 import { getMoney, type Money } from '@/lib/expenses';
+import { useHouseholdId } from '@/lib/household-id';
 import { useSession } from '@/lib/session';
 import { isOver } from '@/lib/trips';
 
 export default function HouseholdSettings() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { households, reloadHouseholds, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const isAdmin = household?.role === 'admin';

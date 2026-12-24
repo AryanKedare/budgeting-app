@@ -31,6 +31,7 @@ import {
   type Product,
   type Store,
 } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { compare, formatMoney, parseAmount } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import {
@@ -48,7 +49,8 @@ import {
 type Reload = { reload: () => Promise<void> };
 
 export default function ItemScreen() {
-  const { id, product: productId } = useLocalSearchParams<{ id: string; product: string }>();
+  const id = useHouseholdId();
+  const { product: productId } = useLocalSearchParams<{ product: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

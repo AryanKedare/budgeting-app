@@ -1,7 +1,7 @@
-import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/icon';
 import { useHeaderOptions } from '@/components/section-stack';
 import { Sidebar } from '@/components/sidebar';
 import { mainId, SkipLink } from '@/components/skip-link';
@@ -17,12 +17,15 @@ import { SessionProvider, useSession } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 
 export default function RootLayout() {
-  const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
+  const dark = useColorScheme() === 'dark';
+  const base = dark ? DarkTheme : DefaultTheme;
   const theme = useTheme();
   const { accent, border, text } = theme;
   const background = pageColor(theme);
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: accent, background, card: background, border, text } }}>
+      {/* Follows the app, not the phone: a phone set to dark would put white on our light pages. */}
+      <StatusBar style={dark ? 'light' : 'dark'} />
       {isConfigured ? (
         <SessionProvider>
           <Navigator />
@@ -53,35 +56,18 @@ function Navigator() {
         <View role="main" id={mainId} tabIndex={-1} style={styles.main}>
           <Stack screenOptions={{ ...header, headerLeft: inside ? header.headerLeft : undefined }}>
             <Stack.Protected guard={inside} redirectTo={recovering ? 'new-password' : outside}>
-              <Stack.Screen
-                name="index"
-                options={{
-                  title: 'Home',
-                  headerLargeTitleEnabled: true,
-                  headerRight: sidebar
-                    ? undefined
-                    : () => (
-                        <Link href="/profile" aria-label="Your profile" style={styles.headerLink}>
-                          <Icon name="profile" size={26} color={theme.accent} />
-                        </Link>
-                      ),
-                }}
-              />
-              <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
-              <Stack.Screen name="change-password" options={{ title: 'Change password' }} />
-              <Stack.Screen name="delete-account" options={{ title: 'Delete account' }} />
+              {/* These two have headers of their own. The title is what a way back to them says. */}
+              <Stack.Screen name="(tabs)" options={{ title: 'Home', headerShown: false }} />
               <Stack.Screen name="household/new" options={{ title: 'New household' }} />
               <Stack.Screen name="household/new-trip" options={{ title: 'New trip' }} />
               <Stack.Screen name="household/join" options={{ title: 'Join with a code' }} />
-              {/* These have headers of their own. */}
-              <Stack.Screen name="money" options={{ headerShown: false }} />
               <Stack.Screen name="household/[id]" options={{ headerShown: false }} />
             </Stack.Protected>
-            <Stack.Protected guard={recovering} redirectTo={signedIn ? 'index' : outside}>
+            <Stack.Protected guard={recovering} redirectTo={signedIn ? '(tabs)' : outside}>
               <Stack.Screen name="new-password" options={{ title: '' }} />
             </Stack.Protected>
             <Stack.Screen name="legal/[page]" />
-            <Stack.Protected guard={!signedIn} redirectTo="index">
+            <Stack.Protected guard={!signedIn} redirectTo="(tabs)">
               {/* The public website in a browser, and the first thing a phone shows. */}
               <Stack.Screen name="welcome" options={{ title: 'Household', headerShown: false }} />
               <Stack.Screen name="sign-in" options={{ title: '' }} />
@@ -121,6 +107,5 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   row: { flex: 1, flexDirection: 'row' },
   main: { flex: 1 },
-  headerLink: { padding: 10 },
   setup: { marginTop: 64 },
 });

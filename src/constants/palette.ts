@@ -101,9 +101,9 @@ const android: Palette = {
     textSecondary: '#40484C', // on surface variant
     background: '#E6F1F6', // surface container
     card: '#F8FBFE', // surface bright
-    field: '#DFE3E7', // surface container highest
+    field: '#EAF2F7', // surface container low
     border: '#C0C8CD', // outline variant
-    outline: '#70787D',
+    outline: '#7F8D96', // a step softer than Material's, still 3:1 on fields and cards
     accent: '#006685', // primary
     onAccent: '#FFFFFF',
     soft: '#CFE6F1', // secondary container

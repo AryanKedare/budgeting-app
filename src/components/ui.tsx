@@ -399,19 +399,24 @@ type FieldBoxProps = PropsWithChildren<{ label: string; focused?: boolean; locke
 
 /**
  * The label and box around something that can be filled in. Its content should use `fieldContent`, so
- * that all of the box can be touched. Material puts the label inside, over a line that thickens.
+ * that all of the box can be touched. Material puts the label inside, and the outline gets stronger.
  */
 export function FieldBox({ label, focused, locked, error, children }: FieldBoxProps) {
   const theme = useTheme();
   if (look === 'android') {
     const mark = error ? 'danger' : focused ? 'accent' : 'textSecondary';
     return (
-      <View style={[styles.materialBox, { backgroundColor: locked ? 'transparent' : theme.field }]}>
+      <View
+        style={[
+          styles.materialBox,
+          { backgroundColor: locked ? 'transparent' : theme.field, borderColor: focused || error ? theme[mark] : locked ? theme.border : theme.outline },
+          // Drawn inside, so that nothing moves.
+          (focused || error) && { boxShadow: `inset 0 0 0 1px ${theme[mark]}` },
+        ]}>
         <ThemedText type="caption" themeColor={mark} numberOfLines={1} style={styles.materialLabel}>
           {label}
         </ThemedText>
         {children}
-        <View style={[styles.indicator, { height: focused || error ? 2 : 1, backgroundColor: locked ? theme.border : theme[mark] }]} />
       </View>
     );
   }
@@ -709,11 +714,10 @@ const styles = StyleSheet.create({
   buttonSmall: { minHeight: look === 'android' ? 40 : 44, paddingHorizontal: Spacing.three },
   field: { gap: 6 },
   box: { borderWidth: look === 'web' ? 1 : 2, borderRadius: Radius.field },
-  materialBox: { borderTopLeftRadius: Radius.field, borderTopRightRadius: Radius.field, overflow: 'hidden' },
+  materialBox: { borderRadius: Radius.field, borderWidth: 1, overflow: 'hidden' },
   materialLabel: { position: 'absolute', top: 8, left: 16, right: 16, zIndex: 1, pointerEvents: 'none' },
   beforeReveal: { paddingRight: 72 },
   reveal: { position: 'absolute', top: 0, bottom: 0, right: 0, width: 64, alignItems: 'center', justifyContent: 'center' },
-  indicator: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   input: {
     fontSize: look === 'ios' ? 17 : 16,
     ...(Platform.OS === 'web' && { outlineStyle: 'none' as never }),

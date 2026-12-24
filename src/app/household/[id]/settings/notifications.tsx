@@ -1,4 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { AlertPicker } from '@/components/alert-picker';
@@ -10,11 +9,12 @@ import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { cityOf, readAlert, showAlert } from '@/lib/alerts';
+import { useHouseholdId } from '@/lib/household-id';
 import { getAlerts, setOwnAlerts, updateHousehold, type Alerts, type OwnAlerts } from '@/lib/households';
 import { useSession } from '@/lib/session';
 
 export default function NotificationSettings() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const household = useSession().households?.find((h) => h.id === id);
   const wide = useWide();
   const { data, error, reload } = useLoader(useCallback(() => getAlerts(id), [id]));

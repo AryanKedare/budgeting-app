@@ -1,4 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 
 import { AddCategoryRow, CategoryRow } from '@/components/category-rows';
@@ -14,10 +13,11 @@ import {
   removeCategory,
   renameCategory,
 } from '@/lib/categories';
+import { useHouseholdId } from '@/lib/household-id';
 import { useSession } from '@/lib/session';
 
 export default function Categories() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const household = useSession().households?.find((h) => h.id === id);
   const { data, error, reload } = useLoader(useCallback(() => listCategories(id), [id]));
   if (!household) return <NoHousehold reload={reload} />;

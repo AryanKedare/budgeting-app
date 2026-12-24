@@ -1,4 +1,3 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,12 +9,13 @@ import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { useLoader } from '@/hooks/use-loader';
 import { addStore, getGroceries, removeStore, renameStore, type Store } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { useSession } from '@/lib/session';
 
 type Reload = { reload: () => Promise<void> };
 
 export default function Stores() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const { data, error, reload } = useLoader(useCallback(() => getGroceries(id), [id]));

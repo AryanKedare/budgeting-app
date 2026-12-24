@@ -15,13 +15,15 @@ import { findCategory, listCategories } from '@/lib/categories';
 import { showDate } from '@/lib/dates';
 import { deleteExpense, getExpense, getMoney } from '@/lib/expenses';
 import { getGroceries } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { isOver } from '@/lib/trips';
 import { showPerUnit, showQuantity } from '@/lib/units';
 
 export default function ExpenseScreen() {
-  const { id, expense: expenseId, photo } = useLocalSearchParams<{ id: string; expense: string; photo?: string }>();
+  const id = useHouseholdId();
+  const { expense: expenseId, photo } = useLocalSearchParams<{ expense: string; photo?: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

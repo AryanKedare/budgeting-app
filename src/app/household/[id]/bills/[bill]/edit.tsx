@@ -9,11 +9,13 @@ import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { listCategories } from '@/lib/categories';
 import { getMoney } from '@/lib/expenses';
+import { useHouseholdId } from '@/lib/household-id';
 import { listBills, type RecurringBill } from '@/lib/recurring';
 import { useSession } from '@/lib/session';
 
 export default function EditBill() {
-  const { id, bill: billId } = useLocalSearchParams<{ id: string; bill: string }>();
+  const id = useHouseholdId();
+  const { bill: billId } = useLocalSearchParams<{ bill: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

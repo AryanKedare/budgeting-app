@@ -1,4 +1,4 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useCallback, useState, type PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -15,13 +15,14 @@ import { useWide } from '@/hooks/use-wide';
 import { findCategory, groupsOf, insideOf, listCategories, type Category } from '@/lib/categories';
 import { showDate, showMonth } from '@/lib/dates';
 import { getMoney, listExpenses, pageSize, type ExpenseSummary, type Money } from '@/lib/expenses';
+import { useHouseholdId } from '@/lib/household-id';
 import type { Household } from '@/lib/households';
 import { compare, formatMoney } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { isOver } from '@/lib/trips';
 
 export default function HouseholdOverview() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { households, reloadHouseholds, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

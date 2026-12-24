@@ -1,5 +1,4 @@
 import { randomUUID } from 'expo-crypto';
-import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -17,6 +16,7 @@ import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { isDate, localDate, showDate } from '@/lib/dates';
 import { deleteSettlement, getMoney, listSettlements, saveSettlement, type Settlement } from '@/lib/expenses';
+import { useHouseholdId } from '@/lib/household-id';
 import { compare, formatMoney, parseAmount, suggestRepayments } from '@/lib/money';
 import { useSession } from '@/lib/session';
 
@@ -30,7 +30,7 @@ const blank = () => ({
 });
 
 export default function SettleUp() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();

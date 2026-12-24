@@ -1,14 +1,15 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { QuantityField } from '@/components/quantity-field';
 import { Button, Card, Chip, ChipRow, ErrorText, Field, Screen } from '@/components/ui';
 import { useAction } from '@/hooks/use-action';
 import { addProduct } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { baseUnit, parseQuantity, unitNames, type TypedUnit, type Unit } from '@/lib/units';
 
 export default function AddItem() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { run, busy, error } = useAction();
   const [name, setName] = useState('');
   const [unit, setUnit] = useState<TypedUnit>('piece');

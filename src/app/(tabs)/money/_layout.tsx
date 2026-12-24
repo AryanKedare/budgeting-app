@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { SectionStack, useFirstPageOptions } from '@/components/section-stack';
+import { SectionStack } from '@/components/section-stack';
 
 /** Opening an expense from a link still leaves the report behind it to go back to. */
 export const unstable_settings = { anchor: 'index' };
@@ -9,7 +9,7 @@ export const unstable_settings = { anchor: 'index' };
 export default function MoneyLayout() {
   return (
     <SectionStack>
-      <Stack.Screen name="index" options={useFirstPageOptions('Your money')} />
+      <Stack.Screen name="index" options={{ title: 'Your money', headerLargeTitleEnabled: true }} />
       <Stack.Screen name="add" options={{ title: 'Add to your money' }} />
       <Stack.Screen name="budgets" options={{ title: 'Your budget' }} />
       <Stack.Screen name="recurring/index" options={{ title: 'Recurring' }} />

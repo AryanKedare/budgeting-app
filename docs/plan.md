@@ -100,7 +100,8 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Navigation:** a household has five sections: Expenses, Bills, Groceries, Settle up, Household. That is
   the most Android allows, so the grocery list is at the top of Groceries. Phones use the system's own tab bar (Liquid Glass on recent iPhones, Material 3 on Android). In a browser it is a bottom bar on
   small screens and a sidebar on big ones.
-- **Your money** sits outside the households, on Home and at the top of the sidebar.
+- **Outside a household** the tabs are Home, Your money and Profile. The pages inside a household get its id from the tabs
+  around them (`src/lib/household-id.tsx`), because a phone's tab bar opens a tab without the household in its address.
 - **Home answers "where do I stand?"**: what you owe or are owed, who to pay, bills coming up and this month's
   spending. Currencies are never added together. The balance is the one bold panel in the app.
 - **One grid beside the sidebar**: the page's title, its main button, headings and cards share the same edges.

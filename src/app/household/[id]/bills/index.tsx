@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -10,13 +10,14 @@ import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { findCategory, listCategories } from '@/lib/categories';
 import { localDate } from '@/lib/dates';
+import { useHouseholdId } from '@/lib/household-id';
 import { formatMoney } from '@/lib/money';
 import { listBills, type RecurringBill } from '@/lib/recurring';
 import { describeDue, describeSchedule } from '@/lib/schedule';
 import { useSession } from '@/lib/session';
 
 export default function Bills() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const household = useSession().households?.find((h) => h.id === id);
   const load = useCallback(async () => {
     const [bills, categories] = await Promise.all([listBills(id), listCategories(id)]);

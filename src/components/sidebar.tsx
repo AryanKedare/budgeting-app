@@ -13,7 +13,19 @@ import { useSession } from '@/lib/session';
 import { signOut } from '@/lib/sign-out';
 import { isOver, sortSpaces } from '@/lib/trips';
 
-type Section = { href: Href; label: string; icon: IconName; isCurrent: (path: string) => boolean };
+export type Section = { href: Href; label: string; icon: IconName; isCurrent: (path: string) => boolean };
+
+/** The parts of the app outside a household. */
+export const mainSections: Section[] = [
+  { href: '/', label: 'Home', icon: 'households', isCurrent: (path) => path === '/' },
+  { href: '/money', label: 'Your money', icon: 'money', isCurrent: (path) => path === '/money' || path.startsWith('/money/') },
+  {
+    href: '/profile',
+    label: 'Profile',
+    icon: 'profile',
+    isCurrent: (path) => ['/profile', '/change-password', '/delete-account'].includes(path),
+  },
+];
 
 /**
  * The parts of a household, shared by the web's sidebar and its phone-sized tab bar.

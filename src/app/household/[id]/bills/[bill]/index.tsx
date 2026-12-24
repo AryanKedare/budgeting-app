@@ -10,13 +10,15 @@ import { useLoader } from '@/hooks/use-loader';
 import { findCategory, listCategories } from '@/lib/categories';
 import { localDate, showDate } from '@/lib/dates';
 import { getMoney } from '@/lib/expenses';
+import { useHouseholdId } from '@/lib/household-id';
 import { formatMoney } from '@/lib/money';
 import { deleteBill, listBills, skipBill } from '@/lib/recurring';
 import { describeDue, describeSchedule } from '@/lib/schedule';
 import { useSession } from '@/lib/session';
 
 export default function BillScreen() {
-  const { id, bill: billId } = useLocalSearchParams<{ id: string; bill: string }>();
+  const id = useHouseholdId();
+  const { bill: billId } = useLocalSearchParams<{ bill: string }>();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const load = useCallback(async () => {

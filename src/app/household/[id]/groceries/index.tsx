@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { GroceryList } from '@/components/grocery-list';
@@ -10,6 +10,7 @@ import { useLoader } from '@/hooks/use-loader';
 import { useWide } from '@/hooks/use-wide';
 import { getMoney } from '@/lib/expenses';
 import { cheapestFirst, getGroceries, getList, type Product } from '@/lib/groceries';
+import { useHouseholdId } from '@/lib/household-id';
 import { compare } from '@/lib/money';
 import { useSession } from '@/lib/session';
 import { showPerUnit, showQuantity } from '@/lib/units';
@@ -18,7 +19,7 @@ import { showPerUnit, showQuantity } from '@/lib/units';
 const searchFrom = 8;
 
 export default function GroceriesScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const id = useHouseholdId();
   const { households, session } = useSession();
   const household = households?.find((h) => h.id === id);
   const wide = useWide();
