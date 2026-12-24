@@ -5,7 +5,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { look, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { pageColor, useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
 
 type Options = Exclude<ComponentProps<typeof Stack.Screen>['options'], ((...args: never[]) => unknown) | undefined>;
@@ -19,7 +19,7 @@ export function useHeaderOptions(): Options {
     headerTintColor: theme.accent,
     headerTitleStyle: { color: theme.text, ...(look !== 'ios' && { fontSize: 22, fontWeight: look === 'android' ? '400' : '600' }) },
     headerLargeTitleStyle: { color: theme.text },
-    headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: theme.background },
+    headerStyle: Platform.OS === 'ios' ? undefined : { backgroundColor: pageColor(theme) },
     headerLeft: sidebar ? () => null : undefined,
     header: sidebar ? (props) => <PageHeading {...props} /> : undefined,
   };
@@ -31,7 +31,7 @@ function PageHeading({ options, back, navigation }: NativeStackHeaderProps) {
   // The sidebar already leads to every section, so only pages inside one need a way back.
   const inside = back && back.title !== 'Home' && navigation.getState().index > 0;
   return (
-    <View {...onPage} style={[styles.heading, { backgroundColor: theme.background }]}>
+    <View {...onPage} style={styles.heading}>
       <View style={styles.headingRow}>
         <View style={styles.headingText}>
           {inside ? (

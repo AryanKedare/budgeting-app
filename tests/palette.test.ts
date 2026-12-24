@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { contrast, ExtraPersonColor, Palettes, PeopleColors, textOn } from '../src/constants/palette.ts';
+import { contrast, ExtraPersonColor, Glow, heroEnd, Palettes, PeopleColors, textOn } from '../src/constants/palette.ts';
 
 const pairs = [
   ['text', 'background'],
@@ -42,6 +42,14 @@ for (const platform of ['ios', 'android', 'web'] as const) for (const mode of ['
     for (const bar of ['ahead', 'behind', 'own', 'shared', 'danger', 'onSoft'] as const) assert.ok(contrast(colors[bar], colors.card) >= 3, bar);
   });
 }
+
+test('text is readable on every part of the website\'s background and of the bold panel', () => {
+  const colors = Palettes.web.light;
+  for (const glow of Object.values(Glow)) {
+    for (const text of ['text', 'textSecondary', 'accent', 'danger'] as const) assert.ok(contrast(colors[text], glow) >= 4.5, `${text} on ${glow}`);
+  }
+  for (const text of [colors.onHero, colors.onHeroQuiet]) assert.ok(contrast(text, heroEnd) >= 4.5, text);
+});
 
 test('contrast is measured the standard way', () => {
   assert.equal(contrast('#000000', '#FFFFFF'), 21);

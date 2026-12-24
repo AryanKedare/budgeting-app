@@ -8,10 +8,10 @@ const web = {
     text: '#12191D',
     textSecondary: '#4F5B63',
     /** The page, the groups on it, and the fields inside those. */
-    background: '#F1F4F5',
+    background: '#F4F9FB',
     card: '#FFFFFF',
-    field: '#EDF1F3',
-    border: '#D5DCE0',
+    field: '#F1F7F9',
+    border: '#D3E0E6',
     /** Around things that have no fill of their own. */
     outline: '#6B7880',
     /** Main buttons and the current tab only, so it always means "act here" or "you are here". */
@@ -24,9 +24,9 @@ const web = {
     floating: '#0B5C7A',
     onFloating: '#FFFFFF',
     /** The one bold panel on Home, with where you stand. */
-    hero: '#0B4A62',
+    hero: '#0B6C8C',
     onHero: '#FFFFFF',
-    onHeroQuiet: '#BFE0EC',
+    onHeroQuiet: '#DDF2F8',
     danger: '#B3261E',
     dangerSoft: '#FBE4E1',
     /** Balance bars. Blue and orange stay apart for colour-blind people; words always say which is which. */
@@ -69,9 +69,9 @@ const ios: Palette = {
     ...web.light,
     text: '#000000',
     textSecondary: '#636366',
-    background: '#F2F2F7',
+    background: '#EFF6F9', // Apple's grouped grey, with a little of our blue
     card: '#FFFFFF',
-    field: '#EFEFF1',
+    field: '#EFF3F5',
     border: '#D1D1D6',
     outline: '#8E8E93',
     soft: '#DCEAF0',
@@ -99,7 +99,7 @@ const android: Palette = {
     ...web.light,
     text: '#171C1F', // on surface
     textSecondary: '#40484C', // on surface variant
-    background: '#EAEEF2', // surface container
+    background: '#E6F1F6', // surface container
     card: '#F8FBFE', // surface bright
     field: '#DFE3E7', // surface container highest
     border: '#C0C8CD', // outline variant
@@ -134,6 +134,12 @@ const android: Palette = {
 };
 
 export const Palettes = { ios, android, web };
+
+/** Behind every page of the website: soft light from the corners, over the page's own colour. */
+export const Glow = { sky: '#CDEAF4', peach: '#FFE4D1', mint: '#DDF3E9' } as const;
+
+/** The bold panel on Home runs from `hero` to this. */
+export const heroEnd = '#0C7480';
 
 /**
  * One colour per person, in the order they joined. The order matters: neighbours were checked to

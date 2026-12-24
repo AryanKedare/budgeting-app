@@ -1,12 +1,13 @@
 import { Link, router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { EntryRow } from '@/components/entry-row';
 import { Icon, isIcon } from '@/components/icon';
 import { BudgetMeter, MonthColumns } from '@/components/spending-charts';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ChipRow, Columns, Empty, ErrorText, IconTile, Loading, Row, Screen } from '@/components/ui';
+import { heroEnd, Palettes } from '@/constants/palette';
 import { look, Radius, Spacing } from '@/constants/theme';
 import { useLoader } from '@/hooks/use-loader';
 import { useTheme } from '@/hooks/use-theme';
@@ -196,7 +197,7 @@ function Standing({ books, own }: { books: Books[]; own: string }) {
   const quiet = { color: theme.onHeroQuiet };
   const strong = { color: theme.onHero };
   return (
-    <View style={[styles.hero, { backgroundColor: theme.hero }]}>
+    <View style={[styles.hero, { backgroundColor: theme.hero }, heroShade]}>
       <View style={styles.heroTop}>
         <View>
           <ThemedText style={quiet}>{side === 0 ? 'Your balance' : side > 0 ? 'In all, you are owed' : 'In all, you owe'}</ThemedText>
@@ -294,6 +295,8 @@ function Spaces({ title, spaces, books }: { title: string; spaces: HouseholdWith
     </Card>
   );
 }
+
+const heroShade = Platform.OS === 'web' && { backgroundImage: `linear-gradient(120deg, ${Palettes.web.light.hero}, ${heroEnd})` };
 
 const styles = StyleSheet.create({
   hero: { borderRadius: Radius.card, padding: look === 'web' ? 24 : 20, gap: Spacing.three },

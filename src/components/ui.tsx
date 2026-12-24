@@ -17,7 +17,7 @@ import { Icon, sfSymbol, type IconName } from '@/components/icon';
 import { ThemedText } from '@/components/themed-text';
 import { Palettes } from '@/constants/palette';
 import { look, MaxContentWidth, NarrowWidth, Radius, Spacing, type ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { pageColor, useTheme } from '@/hooks/use-theme';
 import { useSidebar, useWide } from '@/hooks/use-wide';
 
 /** Pressed, and hovered with a mouse on the web. Android shows a ripple instead; see useRipple. */
@@ -58,7 +58,7 @@ export function Screen({ children, onRefresh, narrow = true, centered, action }:
       {/* First, so that native headers and tab bars can react to its scrolling. */}
       <ScrollView
         {...onPage}
-        style={{ backgroundColor: theme.background }}
+        style={{ backgroundColor: pageColor(theme) }}
         contentContainerStyle={[styles.screen, left && styles.besideSidebar]}
         contentInsetAdjustmentBehavior="automatic"
         automaticallyAdjustKeyboardInsets

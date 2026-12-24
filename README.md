@@ -151,7 +151,7 @@ Choose a name as for Android, and add it to `app.json` as `ios.bundleIdentifier`
 - Ask for a new password on the phone, choose it in the browser, and sign in with it.
 - Photograph a bill, scan it, and attach it.
 - Add to the grocery list on one phone and get the notification on another.
-- Go through every section in light and dark mode, and with the phone's largest text.
+- Go through every section with the phone set to light and to dark (the app stays light), and with the phone's largest text.
 - Turn on TalkBack or VoiceOver and add an expense.
 - Delete a test account, and check that the others in its household still see the shared bills.
 

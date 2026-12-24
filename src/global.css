@@ -1,4 +1,4 @@
-/* Where the keyboard is. The two colours are the accents in constants/palette.ts. */
+/* Where the keyboard is. The colour is the accent in constants/palette.ts. */
 :focus-visible {
   outline: 3px solid #0b5c7a;
   outline-offset: 2px;
@@ -10,11 +10,6 @@
 /* The page itself, after "Skip to the page". Text fields show it with their own border. */
 #main:focus-visible {
   outline: none;
-}
-@media (prefers-color-scheme: dark) {
-  :focus-visible {
-    outline-color: #7cc8e4;
-  }
 }
 
 /* Room for the scroll bar in both places, so that the heading and the page below it keep the same edges. */

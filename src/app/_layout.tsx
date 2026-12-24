@@ -8,8 +8,9 @@ import { mainId, SkipLink } from '@/components/skip-link';
 import { StorageNotice } from '@/components/storage-notice';
 import { ThemedText } from '@/components/themed-text';
 import { Screen } from '@/components/ui';
+import { Glow } from '@/constants/palette';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { useTheme } from '@/hooks/use-theme';
+import { pageColor, useTheme } from '@/hooks/use-theme';
 import { useSidebar } from '@/hooks/use-wide';
 import { usePush } from '@/lib/push';
 import { SessionProvider, useSession } from '@/lib/session';
@@ -17,7 +18,9 @@ import { isConfigured } from '@/lib/supabase';
 
 export default function RootLayout() {
   const base = useColorScheme() === 'dark' ? DarkTheme : DefaultTheme;
-  const { accent, background, border, text } = useTheme();
+  const theme = useTheme();
+  const { accent, border, text } = theme;
+  const background = pageColor(theme);
   return (
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: accent, background, card: background, border, text } }}>
       {isConfigured ? (
@@ -43,7 +46,7 @@ function Navigator() {
   // Somebody who was signed out, or came from an email, needs the sign-in page, which says what happened.
   const outside = Platform.OS === 'web' && !ended ? 'welcome' : 'sign-in';
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, { backgroundColor: theme.background }, backdrop]}>
       {inside && sidebar ? <SkipLink /> : null}
       <View style={styles.row}>
         {inside && sidebar ? <Sidebar /> : null}
@@ -106,6 +109,15 @@ function SetupNeeded() {
     </Screen>
   );
 }
+
+/** Browsers only: phones keep the plain page colour of their platform. */
+const backdrop = Platform.OS === 'web' && {
+  backgroundImage: [
+    `radial-gradient(70% 75% at 0% 0%, ${Glow.sky}, transparent)`,
+    `radial-gradient(60% 70% at 100% 0%, ${Glow.peach}, transparent)`,
+    `radial-gradient(70% 60% at 100% 100%, ${Glow.mint}, transparent)`,
+  ].join(', '),
+};
 
 const styles = StyleSheet.create({
   page: { flex: 1 },

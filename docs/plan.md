@@ -100,7 +100,9 @@ Supabase provides login, database, bill photos and scheduled jobs. Vercel hosts 
 - **Charts** always show the exact amounts as text. The month chart covers 6 months on a phone and 12 on a big screen.
 - **Two columns** appear only where there is room for them beside the sidebar.
 - **Trips** leave out Bills, and Groceries once they are over. Their last section is called Trip.
-- **Colour:** one accent, in light and dark versions that follow the device setting. Each person keeps the same
+- **Light everywhere**, also on devices set to dark. The website has soft colours behind its pages (`Glow` in
+  `src/constants/palette.ts`). A dark set of colours exists but is not used.
+- **Colour:** one accent. Each person keeps the same
   colour everywhere, by the order they joined, always next to their name. All colours are in
   `src/constants/palette.ts`, one set per platform; `tests/palette.test.ts` checks that text on them is readable.
 - **Keyboard:** everything on the website can be reached and used with it. What has the focus gets a ring

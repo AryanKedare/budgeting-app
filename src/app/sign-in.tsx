@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, ErrorText, Field, Screen } from '@/components/ui';
 import { legalDate, minimumAge } from '@/constants/business';
 import { useAction } from '@/hooks/use-action';
-import { useTheme } from '@/hooks/use-theme';
+import { pageColor, useTheme } from '@/hooks/use-theme';
 import { sendPasswordLink } from '@/lib/account';
 import { idleMinutes } from '@/lib/idle';
 import { useSession } from '@/lib/session';
@@ -89,7 +89,7 @@ export default function SignIn() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: theme.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: pageColor(theme) }}>
       <Screen centered>
         <ThemedText type="title" role="heading">
           {words[mode].title}
